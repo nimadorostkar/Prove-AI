@@ -14,7 +14,17 @@ export const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
 
 const ALWAYS_IGNORED = ['.vvkit/**', '.git/**'];
 const MAX_UNTRACKED_BYTES = 1024 * 1024;
-const FALLBACK_SKIP = new Set(['node_modules', '.git', '.vvkit', 'dist', 'build', 'coverage', '.venv', 'venv', 'vendor']);
+const FALLBACK_SKIP = new Set([
+  'node_modules',
+  '.git',
+  '.vvkit',
+  'dist',
+  'build',
+  'coverage',
+  '.venv',
+  'venv',
+  'vendor',
+]);
 
 export interface Scope {
   mode: ScopeSummary['mode'];
@@ -73,9 +83,9 @@ async function resolveBase(
   opts: ScopeOptions,
 ): Promise<{ base: string; baseSha: string } | null> {
   const explicit = opts.base ?? opts.env?.VVKIT_BASE ?? undefined;
-  const candidates = explicit ? [explicit] : [opts.config.project.base, 'origin/main', 'main', 'master'].filter(
-    (c): c is string => !!c,
-  );
+  const candidates = explicit
+    ? [explicit]
+    : [opts.config.project.base, 'origin/main', 'main', 'master'].filter((c): c is string => !!c);
   const head = await revParse(cwd, 'HEAD');
   for (const ref of candidates) {
     const sha = await revParse(cwd, ref);
@@ -87,7 +97,9 @@ async function resolveBase(
     return { base: ref, baseSha: sha };
   }
   if (explicit) {
-    throw new UsageError(`unknown base ref "${explicit}" (check --base / VVKIT_BASE; fetch the branch first?)`);
+    throw new UsageError(
+      `unknown base ref "${explicit}" (check --base / VVKIT_BASE; fetch the branch first?)`,
+    );
   }
   return head ? { base: 'HEAD', baseSha: head } : null;
 }
@@ -163,7 +175,18 @@ export async function computeScope(opts: ScopeOptions): Promise<Scope> {
   const baseSha = resolved?.baseSha ?? EMPTY_TREE;
   const d = await git(
     root,
-    ['diff', '-U0', '-M', '--no-color', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', '--relative', baseSha, '--'],
+    [
+      'diff',
+      '-U0',
+      '-M',
+      '--no-color',
+      '--no-ext-diff',
+      '--src-prefix=a/',
+      '--dst-prefix=b/',
+      '--relative',
+      baseSha,
+      '--',
+    ],
     opts.signal,
   );
   if (d.exitCode !== 0) throw new UsageError(`git diff failed: ${d.stderr.trim()}`);

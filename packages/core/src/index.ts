@@ -7,3 +7,7 @@ export * from './runner/index.js';
 export * from './report/formatters/index.js';
 export * from './detect/index.js';
 export * from './config/init.js';
+export * from './scope/index.js';
+export * from './ai-guards/index.js';
+export * from './rules/catalog.js';
+export { globToRegExp, matchesAny } from './util/glob.js';

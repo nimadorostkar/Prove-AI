@@ -128,9 +128,6 @@ describe('helpers', () => {
         [9, 10],
       ],
     ],
-    [
-      [5, 3, 4],
-      [[3, 5]],
-    ],
+    [[5, 3, 4], [[3, 5]]],
   ])('toRanges(%j) = %j', (lines, ranges) => expect(toRanges(lines)).toEqual(ranges));
 });

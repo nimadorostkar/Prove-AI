@@ -54,9 +54,9 @@ describe('computeScope (diff mode)', () => {
     const repo = makeRepo({ 'a.ts': '1\n' });
     repo.git('branch', 'envbase');
     repo.git('branch', 'cfgbase');
-    expect((await computeScope({ cwd: repo.dir, config: config(), env: { VVKIT_BASE: 'envbase' } })).base).toBe(
-      'envbase',
-    );
+    expect(
+      (await computeScope({ cwd: repo.dir, config: config(), env: { VVKIT_BASE: 'envbase' } })).base,
+    ).toBe('envbase');
     expect(
       (await computeScope({ cwd: repo.dir, config: config({ project: { base: 'cfgbase' } }), env: {} })).base,
     ).toBe('cfgbase');
@@ -82,7 +82,12 @@ describe('computeScope (diff mode)', () => {
 
   it('applies project.ignore and never includes .vvkit/', async () => {
     const repo = makeRepo({ 'a.ts': '1\n' });
-    repo.write({ 'dist/out.js': 'x', 'src/x.generated.ts': 'g', 'src/real.ts': 'r', '.vvkit/session.json': '{}' });
+    repo.write({
+      'dist/out.js': 'x',
+      'src/x.generated.ts': 'g',
+      'src/real.ts': 'r',
+      '.vvkit/session.json': '{}',
+    });
     const s = await computeScope({
       cwd: repo.dir,
       config: config({ project: { ignore: ['dist/**', '**/*.generated.*'] } }),
@@ -113,7 +118,12 @@ describe('computeScope (files / all / fallback)', () => {
   it('files mode: scope is exactly the given files, diff restricted to them', async () => {
     const repo = makeRepo({ 'a.ts': '1\n', 'b.ts': '1\n' });
     repo.write({ 'a.ts': '2\n', 'b.ts': '2\n' });
-    const s = await computeScope({ cwd: repo.dir, config: config(), base: 'main', files: [join(repo.dir, 'a.ts')] });
+    const s = await computeScope({
+      cwd: repo.dir,
+      config: config(),
+      base: 'main',
+      files: [join(repo.dir, 'a.ts')],
+    });
     expect(s.mode).toBe('files');
     expect(s.files).toEqual(['a.ts']);
     expect(s.diff.map((f) => f.newPath)).toEqual(['a.ts']);

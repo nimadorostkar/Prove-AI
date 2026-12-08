@@ -1,6 +1,5 @@
 export type DiffLine =
-  | { type: '+'; text: string; newLine: number }
-  | { type: '-'; text: string; oldLine: number };
+  { type: '+'; text: string; newLine: number } | { type: '-'; text: string; oldLine: number };
 
 export interface DiffHunk {
   oldStart: number;
