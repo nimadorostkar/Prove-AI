@@ -4,9 +4,11 @@
 - Phase 0.1 — repo bootstrap (docs, license, tracking files)
 - Phase 0.2 — pnpm monorepo, TS strict/ESM, tsup, vitest projects, eslint flat + prettier, changesets
 - Phase 0.3 — config schema + loader (33 tests)
+- Phase 0.4 — report model, ULID, fingerprints, schema/*.json with drift test
+- Phase 0.5 — runner: execa exec (argv only, caps, timeout, abort), DAG scheduler, file cache
 
 ## In progress
-- Phase 0.4 — report model + JSON Schemas
+- Phase 0.6 — formatters
 
 ## Blocked
 - (none)
