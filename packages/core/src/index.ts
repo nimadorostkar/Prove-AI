@@ -6,3 +6,4 @@ export * from './schemas.js';
 export * from './runner/index.js';
 export * from './report/formatters/index.js';
 export * from './detect/index.js';
+export * from './config/init.js';
