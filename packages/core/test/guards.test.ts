@@ -55,7 +55,7 @@ async function guard(
 }
 
 const rules = (fs: { ruleId: string }[]) => fs.map((f) => f.ruleId);
-const only = (fs: { ruleId: string }[], id: string) => fs.filter((f) => f.ruleId === id);
+const only = <T extends { ruleId: string }>(fs: T[], id: string): T[] => fs.filter((f) => f.ruleId === id);
 
 describe('vvkit/test-skipped', () => {
   it.each([

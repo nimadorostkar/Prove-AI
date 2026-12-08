@@ -70,7 +70,7 @@ Binary files a/img.png and b/img.png differ
       ['renamed', 'pure-rename.ts', 'renamed.ts', false],
       ['modified', 'img.png', 'img.png', true],
     ]);
-    expect(files[0]!.hunks[0]!.lines.map((l) => l.newLine)).toEqual([1, 2]);
+    expect(files[0]!.hunks[0]!.lines.map((l) => (l.type === '+' ? l.newLine : undefined))).toEqual([1, 2]);
     expect(files[1]!.hunks[0]!.lines[0]).toEqual({ type: '-', text: "it('x', () => {});", oldLine: 1 });
   });
 
