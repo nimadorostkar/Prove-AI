@@ -6,9 +6,10 @@
 - Phase 0.3 — config schema + loader (33 tests)
 - Phase 0.4 — report model, ULID, fingerprints, schema/*.json with drift test
 - Phase 0.5 — runner: execa exec (argv only, caps, timeout, abort), DAG scheduler, file cache
+- Phase 0.6 — formatters json / pretty / agent (agent output matches docs/04 example byte-for-byte)
 
 ## In progress
-- Phase 0.6 — formatters
+- Phase 0.7 — detect
 
 ## Blocked
 - (none)

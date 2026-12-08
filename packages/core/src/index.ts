@@ -4,3 +4,4 @@ export * from './config/index.js';
 export * from './report/model.js';
 export * from './schemas.js';
 export * from './runner/index.js';
+export * from './report/formatters/index.js';
