@@ -11,3 +11,5 @@ export * from './scope/index.js';
 export * from './ai-guards/index.js';
 export * from './rules/catalog.js';
 export { globToRegExp, matchesAny } from './util/glob.js';
+export * from './parsers/index.js';
+export * from './util/xml.js';

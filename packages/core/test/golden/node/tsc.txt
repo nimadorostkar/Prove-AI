@@ -1,0 +1,1 @@
+src/total.ts(3,18): error TS2551: Property 'discountRate' does not exist on type 'Order'. Did you mean 'discount'?
