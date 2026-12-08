@@ -19,8 +19,8 @@ export function hashFiles(cwd: string, files: readonly string[]): string {
   return h.digest('hex');
 }
 
-export function defaultCacheDir(cwd: string): string {
-  return process.env.VVKIT_CACHE_DIR ?? join(cwd, '.vvkit', 'cache');
+export function defaultCacheDir(cwd: string, env: NodeJS.ProcessEnv = process.env): string {
+  return env.VVKIT_CACHE_DIR ?? join(cwd, '.vvkit', 'cache');
 }
 
 /** File-backed cache of check results, keyed by `cacheKey(checkId, toolVersion, configHash, contentHash)`. */

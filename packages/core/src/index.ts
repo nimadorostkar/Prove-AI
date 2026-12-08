@@ -13,3 +13,7 @@ export * from './rules/catalog.js';
 export { globToRegExp, matchesAny } from './util/glob.js';
 export * from './parsers/index.js';
 export * from './util/xml.js';
+export * from './checks/index.js';
+export * from './score/gates.js';
+export { runChecks, exitCodeFor, EXIT as RUN_EXIT, type RunOptions } from './run.js';
+export { nodeToolArgv } from './adapters/node/index.js';

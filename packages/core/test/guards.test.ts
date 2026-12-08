@@ -426,12 +426,13 @@ describe('vvkit/secret-like', () => {
   const aws = 'AKIA' + 'Z7Q4M2N8P5R3T6V9';
   const gh = 'ghp_' + 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8';
   const pem = '-----BEGIN ' + 'RSA PRIVATE KEY-----';
+  const pwd = 'Zq8#mL2' + '$vR9!pX4&';
 
   it.each([
     [`const key = '${aws}';`, 'AWS access key'],
     [`token: ${gh}`, 'GitHub token'],
     [pem, 'private key'],
-    [`password = "Zq8#mL2$vR9!pX4&"`, 'high-entropy credential'],
+    [`password = "${pwd}"`, 'high-entropy credential'],
   ])('flags %#', async (line, kind) => {
     const f = only(await guard({ 'src/config.ts': { add: [line] } }), 'vvkit/secret-like');
     expect(f).toHaveLength(1);

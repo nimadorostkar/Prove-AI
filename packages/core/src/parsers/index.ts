@@ -221,9 +221,14 @@ interface BiomeReport {
 }
 
 export function parseBiomeJson(text: string, root: string, checkId: 'lint' | 'format'): Finding[] {
-  // Biome prints the JSON on the first line; anything after it is human text.
-  const json = text.trim().split('\n')[0] ?? '{}';
-  const data = JSON.parse(json) as BiomeReport;
+  // Biome prints the JSON report first; any human text after it is ignored.
+  const trimmed = text.trim();
+  let data: BiomeReport;
+  try {
+    data = JSON.parse(trimmed) as BiomeReport;
+  } catch {
+    data = JSON.parse(trimmed.split('\n')[0] ?? '{}') as BiomeReport;
+  }
   return (data.diagnostics ?? [])
     .filter((d) => d.severity === 'error' || d.severity === 'warning' || d.severity === 'fatal')
     .map((d) => {
