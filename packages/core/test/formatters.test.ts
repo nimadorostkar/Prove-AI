@@ -6,6 +6,7 @@ import {
   mdCode,
   mdText,
   OUTPUT_FORMATS,
+  type OutputFormat,
   sarifUri,
 } from '../src/report/formatters/index.js';
 import { findAll, parseXml } from '../src/util/xml.js';
@@ -357,6 +358,12 @@ const mixed = report(
 );
 
 describe('formatReport', () => {
+  it('rejects formats that are not implemented yet', () => {
+    expect(() => formatReport(docsExample, 'xml' as OutputFormat)).toThrow(
+      'format "xml" is not available (use one of: pretty, json, sarif, junit, md, agent)',
+    );
+  });
+
   it.each(OUTPUT_FORMATS)('%s is implemented for every status', (fmt) => {
     expect(formatReport(mixed, fmt).length).toBeGreaterThan(0);
   });

@@ -1,3 +1,4 @@
+import { UsageError } from '../../errors.js';
 import type { Report } from '../model.js';
 import { formatAgent, type AgentFormatOptions } from './agent.js';
 import { formatJunit } from './junit.js';
@@ -35,5 +36,9 @@ export function formatReport(report: Report, format: OutputFormat, opts: FormatO
       return formatJunit(report);
     case 'md':
       return formatMarkdown(report, opts);
+    default:
+      throw new UsageError(
+        `format "${String(format)}" is not available (use one of: ${OUTPUT_FORMATS.join(', ')})`,
+      );
   }
 }
