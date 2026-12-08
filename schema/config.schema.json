@@ -1,0 +1,324 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "project": {
+      "type": "object",
+      "properties": {
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "node",
+              "python",
+              "go"
+            ]
+          }
+        },
+        "base": {
+          "type": "string"
+        },
+        "ignore": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "testPatterns": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "enum": [
+              "node",
+              "python",
+              "go"
+            ]
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "profiles": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "extends": {
+            "type": "string"
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "typecheck",
+                "ai-guard",
+                "secrets",
+                "lint",
+                "format",
+                "build",
+                "test",
+                "acceptance",
+                "property",
+                "assertions",
+                "test-smells",
+                "flaky",
+                "coverage",
+                "mutation",
+                "trace",
+                "sast",
+                "deps",
+                "license",
+                "complexity",
+                "duplication"
+              ]
+            }
+          },
+          "timeoutSec": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "failFast": {
+            "type": "boolean"
+          },
+          "mutation": {
+            "type": "object",
+            "properties": {
+              "sample": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "sample"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "checks"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "gates": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "typecheck",
+          "ai-guard",
+          "secrets",
+          "lint",
+          "format",
+          "build",
+          "test",
+          "acceptance",
+          "property",
+          "assertions",
+          "test-smells",
+          "flaky",
+          "coverage",
+          "mutation",
+          "trace",
+          "sast",
+          "deps",
+          "license",
+          "complexity",
+          "duplication"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "maxErrors": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "maxWarnings": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "maxFailures": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "maxFindings": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "allowSkippedNew": {
+            "type": "boolean"
+          },
+          "minDiffCoverage": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "minTotalDelta": {
+            "type": "number",
+            "maximum": 0
+          },
+          "minScore": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "diff",
+              "all"
+            ]
+          },
+          "maxSeverity": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "requireAllReqsCovered": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "tools": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "typecheck",
+          "ai-guard",
+          "secrets",
+          "lint",
+          "format",
+          "build",
+          "test",
+          "acceptance",
+          "property",
+          "assertions",
+          "test-smells",
+          "flaky",
+          "coverage",
+          "mutation",
+          "trace",
+          "sast",
+          "deps",
+          "license",
+          "complexity",
+          "duplication"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string",
+          "enum": [
+            "node",
+            "python",
+            "go"
+          ]
+        },
+        "additionalProperties": {
+          "type": "object",
+          "properties": {
+            "command": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "command"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "aiGuard": {
+      "type": "object",
+      "properties": {
+        "allowSuppressionsWithReason": {
+          "type": "boolean"
+        },
+        "hugeDiffLines": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "registryCheck": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "trace": {
+      "type": "object",
+      "properties": {
+        "specFiles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reqPattern": {
+          "type": "string"
+        },
+        "testTagPattern": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "protected": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "assurance": {
+      "type": "string",
+      "enum": [
+        "L1",
+        "L2",
+        "L3"
+      ]
+    }
+  },
+  "required": [
+    "version"
+  ],
+  "additionalProperties": false,
+  "$id": "https://unpkg.com/vvkit/schema/config.schema.json",
+  "title": "vvkit configuration"
+}
