@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=https://unpkg.com/vvkit/schema/config.schema.json
+# vvkit configuration. Reference: docs/04-CLI.md §6
+version: 1
+
+project:
+  languages: [node]
+  base: origin/main
+  ignore: []
+
+# Built-in profiles: fast (after each edit), standard (before "done"), full (CI).
+# Override one or add your own, for example:
+# profiles:
+#   standard:
+#     extends: fast
+#     checks: [test, coverage, assertions, test-smells, mutation, trace]
+#     timeoutSec: 180
+
+gates:
+  format: { maxErrors: 0 }
+  lint: { maxErrors: 0 }
+  typecheck: { maxErrors: 0 }
+  test: { maxFailures: 0, allowSkippedNew: false }
+  coverage: { minDiffCoverage: 80, minTotalDelta: -0.5 }
+  mutation: { minScore: 70, scope: diff }
+  secrets: { maxFindings: 0 }
+  sast: { maxSeverity: medium }
+  deps: { maxSeverity: high }
+  trace: { requireAllReqsCovered: true }
+  ai-guard: { maxErrors: 0 }
+
+# Files the AI agent may not edit (enforced by the Claude Code plugin).
+protected:
+  - "vvkit.config.yaml"
+  - "vvkit.config.yml"
+  - "vvkit.config.json"
+  - ".vvkit/baseline.json"
+  - ".github/workflows/**"
+  - "**/stryker.conf.*"
