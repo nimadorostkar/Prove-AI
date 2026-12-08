@@ -57,7 +57,7 @@ export async function runDoctor(cwd: string, opts: DoctorOptions = {}): Promise<
     if (!git.available) need(git, 'scope (git diff)');
   }
 
-  for (const lang of ['any', ...project.languages] as const) {
+  for (const lang of ['any', ...(opts.languages ?? project.languages)] as const) {
     const defs = catalog.filter((d) => d.language === lang);
     const checks = [...new Set(defs.flatMap((d) => d.checks))].filter(
       (c) => !opts.checks || opts.checks.includes(c),
