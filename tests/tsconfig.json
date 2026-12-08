@@ -1,5 +1,5 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": { "noEmit": true, "allowJs": false },
-  "include": ["**/*.ts", "../fixtures/build.d.mts"]
+  "include": ["**/*.ts", "../fixtures/build.d.mts", "../scripts/gen-plugin.d.mts"]
 }

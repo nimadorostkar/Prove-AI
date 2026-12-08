@@ -107,12 +107,18 @@ export function buildFixture(id, dest = mkdtempSync(join(tmpdir(), `vvkit-fx-${i
   return dest;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [id, dest] = process.argv.slice(2);
+/** CLI: `node fixtures/build.mjs <lang>/<case> [dest]`. Returns the exit code. */
+export function cli(argv, out = console.log, err = console.error) {
+  const [id, dest] = argv;
   if (!id) {
-    console.error('usage: node fixtures/build.mjs <lang>/<case> [dest]');
-    console.error(`cases: ${listCases('node').join(' ')}`);
-    process.exit(2);
+    err('usage: node fixtures/build.mjs <lang>/<case> [dest]');
+    err(`cases: ${listCases('node').join(' ')}`);
+    return 2;
   }
-  console.log(buildFixture(id, dest ? resolve(dest) : undefined));
+  out(buildFixture(id, dest ? resolve(dest) : undefined));
+  return 0;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.exitCode = cli(process.argv.slice(2));
 }

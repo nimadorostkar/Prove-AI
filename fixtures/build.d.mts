@@ -12,3 +12,4 @@ export interface FixtureExpected {
 export declare function listCases(lang: string): string[];
 export declare function readExpected(id: string): FixtureExpected;
 export declare function buildFixture(id: string, dest?: string): string;
+export declare function cli(argv: string[], out?: (s: string) => void, err?: (s: string) => void): number;

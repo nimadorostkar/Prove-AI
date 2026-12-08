@@ -25,8 +25,8 @@ export function readInput() {
   }
 }
 
-export function projectDir(input) {
-  return resolve(process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd());
+export function projectDir(input, env = process.env) {
+  return resolve(env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd());
 }
 
 /** Print one JSON object and exit 0. Hooks never exit non-zero (exit 2 would mean "block"). */
@@ -137,8 +137,8 @@ export function vvkit(args, cwd, timeoutMs, env = process.env) {
 }
 
 /** Timeout for a vvkit run: $VVKIT_HOOK_TIMEOUT_MS (tests) or the default. */
-export function timeoutMs(defaultMs) {
-  const v = Number(process.env.VVKIT_HOOK_TIMEOUT_MS);
+export function timeoutMs(defaultMs, env = process.env) {
+  const v = Number(env.VVKIT_HOOK_TIMEOUT_MS);
   return Number.isFinite(v) && v > 0 ? v : defaultMs;
 }
 

@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { globToRegExp as coreGlob } from '../../packages/core/src/util/glob.js';
 import { buildFixture } from '../../fixtures/build.mjs';
 // @ts-expect-error -- dependency-free .mjs without type declarations
+import * as hooks from '../../plugin/scripts/hooks.mjs';
+// @ts-expect-error -- dependency-free .mjs without type declarations
 import * as lib from '../../plugin/scripts/lib.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
@@ -50,22 +52,51 @@ interface HookRun {
 }
 
 /** Run a hook script like Claude Code does: JSON on stdin, project dir in the env. */
-function hook(script: string, input: Json | string, dir: string, env: Record<string, string> = {}): HookRun {
+type Handler = (input: Json, env: Record<string, string>) => Json;
+const HANDLERS: Record<string, [string, Handler]> = {
+  'guard-edit.mjs': ['guard-edit', hooks.guardEdit as Handler],
+  'post-edit.mjs': ['post-edit', hooks.postEdit as Handler],
+  'stop-gate.mjs': ['stop-gate', hooks.stopGate as Handler],
+  'session-start.mjs': ['session-start', hooks.sessionStart as Handler],
+};
+
+/**
+ * Run a hook. JSON input runs the hook's logic in-process (so coverage sees it); a string input
+ * (raw stdin) or `process: true` spawns the real entry script like Claude Code does.
+ */
+function hook(
+  script: string,
+  input: Json | string,
+  dir: string,
+  env: Record<string, string> = {},
+  opts: { process?: boolean } = {},
+): HookRun {
   const log = join(dir, '.fake-calls.jsonl');
-  const r = spawnSync(process.execPath, [join(SCRIPTS, script)], {
-    input: typeof input === 'string' ? input : JSON.stringify({ ...input, cwd: dir }),
-    encoding: 'utf8',
-    env: {
-      PATH: process.env.PATH ?? '',
-      CLAUDE_PROJECT_DIR: dir,
-      CLAUDE_PLUGIN_ROOT: join(ROOT, 'plugin'),
-      VVKIT_BIN: FAKE,
-      VVKIT_NO_NPX: '1',
-      FAKE_LOG: log,
-      ...env,
-    },
-    timeout: 60_000,
-  });
+  const fullEnv = {
+    PATH: process.env.PATH ?? '',
+    CLAUDE_PROJECT_DIR: dir,
+    CLAUDE_PLUGIN_ROOT: join(ROOT, 'plugin'),
+    VVKIT_BIN: FAKE,
+    VVKIT_NO_NPX: '1',
+    FAKE_LOG: log,
+    ...env,
+  };
+  let status: number | null = 0;
+  let raw: string;
+  if (typeof input === 'string' || opts.process) {
+    const r = spawnSync(process.execPath, [join(SCRIPTS, script)], {
+      input: typeof input === 'string' ? input : JSON.stringify({ ...input, cwd: dir }),
+      encoding: 'utf8',
+      env: fullEnv,
+      timeout: 60_000,
+    });
+    status = r.status;
+    raw = r.stdout;
+  } else {
+    const [name, fn] = HANDLERS[script]!;
+    const handle = hooks.handle as (n: string, f: Handler, i: Json, e: Record<string, string>) => Json;
+    raw = JSON.stringify(handle(name, fn, { ...input, cwd: dir }, fullEnv));
+  }
   const calls = existsSync(log)
     ? readFileSync(log, 'utf8')
         .trim()
@@ -74,7 +105,7 @@ function hook(script: string, input: Json | string, dir: string, env: Record<str
         .map((l) => JSON.parse(l) as { argv: string[]; cwd: string })
     : [];
   writeFileSync(log, '');
-  return { status: r.status, out: JSON.parse(r.stdout || 'null') as Json, raw: r.stdout, calls };
+  return { status, out: JSON.parse(raw || 'null') as Json, raw, calls };
 }
 
 const edit = (file: string, tool = 'Edit'): Json => ({
@@ -360,6 +391,32 @@ describe('session-start (SessionStart)', () => {
     expect((r.out.hookSpecificOutput as Json).additionalContext).toMatch(
       /^vvkit verification is unavailable/,
     );
+  });
+});
+
+describe('entry scripts (real process: stdin → stdout, always exit 0)', () => {
+  it.each([
+    ['guard-edit.mjs', 'pre-tool-use-edit', {}],
+    ['post-edit.mjs', 'post-tool-use-write', { FAKE_EXIT: '1', FAKE_STDOUT: 'VVKIT: FAIL' }],
+    ['stop-gate.mjs', 'stop', { FAKE_EXIT: '3' }],
+    ['session-start.mjs', 'session-start', {}],
+  ])('%s answers recorded input with one JSON object', (script, rec, env) => {
+    const dir = project();
+    const input = recorded(rec);
+    const ti = input.tool_input as Json | undefined;
+    if (ti?.file_path) ti.file_path = join(dir, String(ti.file_path).replace('/home/user/demo/', ''));
+    const r = hook(script, input, dir, env, { process: true });
+    expect(r.status).toBe(0);
+    expect(r.out).toEqual(hook(script, input, dir, env).out);
+  });
+
+  it('a crashing hook never blocks: guard-edit allows, others warn', () => {
+    const boom = () => {
+      throw new Error('boom');
+    };
+    const handle = hooks.handle as (n: string, f: () => never, i: Json) => Json;
+    expect(handle('guard-edit', boom, {})).toEqual({});
+    expect(handle('stop-gate', boom, {})).toEqual({ systemMessage: 'vvkit hook error (stop-gate): boom' });
   });
 });
 
