@@ -84,7 +84,7 @@ export type ReportSummary = Report['summary'];
 const EVIDENCE_MAX = 400;
 
 /** Stable identity of a finding, independent of line numbers so it survives unrelated edits. */
-export function fingerprint(f: { checkId: string; ruleId: string; message: string; location?: { file: string } }): string {
+export function fingerprint(f: { checkId: string; ruleId: string; message: string; location?: Partial<Location> & { file: string } }): string {
   const file = f.location?.file.replaceAll('\\', '/') ?? '';
   return createHash('sha256').update([f.checkId, f.ruleId, file, f.message].join('\u0000')).digest('hex').slice(0, 16);
 }
