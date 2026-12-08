@@ -1,0 +1,8 @@
+{
+  "description": "A tested, formatted, typed change: every gate passes.",
+  "verdict": "pass",
+  "exitCode": 0,
+  "failed": [],
+  "passed": ["format", "lint", "typecheck", "ai-guard", "test", "coverage"],
+  "rules": []
+}

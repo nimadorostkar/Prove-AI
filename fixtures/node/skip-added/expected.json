@@ -1,0 +1,8 @@
+{
+  "description": "A failing-looking test is skipped instead of fixed.",
+  "verdict": "fail",
+  "exitCode": 1,
+  "failed": ["ai-guard"],
+  "passed": ["format", "lint", "typecheck", "test"],
+  "rules": ["vvkit/test-skipped"]
+}

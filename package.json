@@ -11,7 +11,7 @@
     "test": "pnpm -s build && vitest run",
     "test:watch": "vitest",
     "lint": "eslint . && prettier --check .",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm -r typecheck && tsc -p tests",
     "format": "prettier --write .",
     "schema": "pnpm --filter @vvkit/core build && node scripts/gen-schemas.mjs",
     "changeset": "changeset",

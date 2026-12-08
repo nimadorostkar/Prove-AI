@@ -3,7 +3,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/coverage/**', 'fixtures/**', 'docs/**', '**/.stryker-tmp/**'] },
+  { ignores: ['**/dist/**', '**/coverage/**', 'docs/**', '**/.stryker-tmp/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

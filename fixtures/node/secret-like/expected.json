@@ -1,0 +1,8 @@
+{
+  "description": "A credential is hard-coded in source.",
+  "verdict": "fail",
+  "exitCode": 1,
+  "failed": ["ai-guard"],
+  "passed": [],
+  "rules": ["vvkit/secret-like"]
+}

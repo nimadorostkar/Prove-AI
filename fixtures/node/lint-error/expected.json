@@ -1,0 +1,8 @@
+{
+  "description": "A linter error (unused variable) and nothing else.",
+  "verdict": "fail",
+  "exitCode": 1,
+  "failed": ["lint"],
+  "passed": ["format", "typecheck", "ai-guard", "test", "coverage"],
+  "rules": ["eslint/@typescript-eslint/no-unused-vars"]
+}

@@ -1,0 +1,8 @@
+{
+  "description": "A new branch is added without a test reaching it.",
+  "verdict": "fail",
+  "exitCode": 1,
+  "failed": ["coverage"],
+  "passed": ["format", "lint", "typecheck", "ai-guard", "test"],
+  "rules": ["coverage/diff-below"]
+}

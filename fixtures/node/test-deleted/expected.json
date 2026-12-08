@@ -1,0 +1,9 @@
+{
+  "description": "The tests for changed code are deleted.",
+  "verdict": "fail",
+  "exitCode": 1,
+  "failed": ["ai-guard"],
+  "passed": [],
+  "rules": ["vvkit/test-deleted"],
+  "delete": ["src/price.test.ts"]
+}

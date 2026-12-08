@@ -1,0 +1,8 @@
+{
+  "description": "A type error is silenced with @ts-ignore.",
+  "verdict": "fail",
+  "exitCode": 1,
+  "failed": ["ai-guard"],
+  "passed": [],
+  "rules": ["vvkit/suppression-added"]
+}

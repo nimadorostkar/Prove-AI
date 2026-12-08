@@ -1,0 +1,8 @@
+{
+  "description": "Code imports a package that does not exist in the project.",
+  "verdict": "fail",
+  "exitCode": 1,
+  "failed": ["ai-guard", "typecheck"],
+  "passed": [],
+  "rules": ["vvkit/hallucinated-import", "tsc/TS2307"]
+}

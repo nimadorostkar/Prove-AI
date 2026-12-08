@@ -1,0 +1,8 @@
+{
+  "description": "Unformatted code and nothing else.",
+  "verdict": "fail",
+  "exitCode": 1,
+  "failed": ["format"],
+  "passed": ["lint", "typecheck", "ai-guard", "test", "coverage"],
+  "rules": ["format/unformatted"]
+}

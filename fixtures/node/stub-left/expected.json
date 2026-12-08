@@ -1,0 +1,8 @@
+{
+  "description": "A \"not implemented\" stub is left in production code.",
+  "verdict": "fail",
+  "exitCode": 1,
+  "failed": ["ai-guard"],
+  "passed": [],
+  "rules": ["vvkit/stub-left"]
+}

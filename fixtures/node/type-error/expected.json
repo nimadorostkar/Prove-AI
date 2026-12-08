@@ -1,0 +1,8 @@
+{
+  "description": "An invented field: a type error tsc catches.",
+  "verdict": "fail",
+  "exitCode": 1,
+  "failed": ["typecheck"],
+  "passed": [],
+  "rules": ["tsc/TS2551"]
+}

@@ -1,0 +1,8 @@
+{
+  "description": "The implementation is broken and an existing test catches it.",
+  "verdict": "fail",
+  "exitCode": 1,
+  "failed": ["test"],
+  "passed": ["format", "lint", "typecheck", "ai-guard"],
+  "rules": ["test/failed"]
+}

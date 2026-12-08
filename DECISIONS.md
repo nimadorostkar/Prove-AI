@@ -50,3 +50,9 @@ Format: ID — decision — why.
 - **D-036 — `--out <file>`** writes the report in `--format` (json when no format is given) and prints one summary line on stdout. Every `check` run also stores its JSON report in `.vvkit/reports/latest.json` (gitignored, best effort) for the plugin, MCP and `vvkit report`.
 - **D-037 — `vvkit report` exits 0** when it re-formats a valid report (the verdict is in the report), so CI steps can redirect it to a file; a missing, unreadable or non-vvkit file is a usage error (2). `vvkit explain` with no argument lists all rules; an `eslint/…`/`tsc/…` rule ID is answered with a pointer to that tool.
 - **D-038 — List flags (`--files`, `--only`, `--skip`) accept commas and may be repeated.**
+
+## Fixtures (phase 1)
+
+- **D-039 — Fixture files are stored as `<path>.tpl`.** `fixtures/build.mjs` copies `<lang>/_template/`, the case's `base/` (committed on `main`) and `change/` (left uncommitted, plus `expected.json` `delete` entries), stripping the suffix. Without it, the deliberate defects (skips, stubs, `@ts-ignore`, secrets) would be linted, type-checked, formatted and guarded as this repository's own code. Credentials are injected from placeholders (`@@AWS_KEY@@`) so no literal secret is ever committed here.
+- **D-040 — Node fixtures borrow this repository's `node_modules`** (symlink, junction on Windows) instead of a separate toolchain package: the root dev dependencies already are the fixture toolchain (eslint + typescript-eslint, prettier, typescript, vitest + coverage-v8). Each fixture's vitest uses its own `cacheDir`, so nothing is written into the shared `node_modules`.
+- **D-041 — `expected.json` asserts the verdict, the exit code, checks that must fail, checks that must pass, rule IDs that must appear, and that no check errored.** Secondary findings a real tool would also report (e.g. eslint `no-empty` next to `vvkit/catch-swallow`) are allowed, not forbidden.

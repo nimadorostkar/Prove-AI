@@ -1,0 +1,8 @@
+{
+  "description": "An error is swallowed by an empty catch block.",
+  "verdict": "fail",
+  "exitCode": 1,
+  "failed": ["ai-guard"],
+  "passed": [],
+  "rules": ["vvkit/catch-swallow"]
+}
