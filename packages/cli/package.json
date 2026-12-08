@@ -1,0 +1,18 @@
+{
+  "name": "vvkit",
+  "version": "0.0.0",
+  "description": "Verification & validation gates for AI-written code",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=20.19" },
+  "bin": { "vvkit": "./dist/bin.js" },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup src/bin.ts src/index.ts --format esm --dts --clean --target node20",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@vvkit/core": "workspace:*",
+    "commander": "^14.0.3"
+  }
+}
