@@ -35,7 +35,9 @@ function buildProgram(io: IO, setCode: (code: number) => void): Command {
 
   program
     .command('init')
-    .description('detect languages and tools; write vvkit.config.yaml; gitignore .vvkit/; print what is missing')
+    .description(
+      'detect languages and tools; write vvkit.config.yaml; gitignore .vvkit/; print what is missing',
+    )
     .option('--force', 'overwrite an existing config file')
     .action(async (opts: { force?: boolean }) => setCode(await initCommand(io, { ...globals(), ...opts })));
 

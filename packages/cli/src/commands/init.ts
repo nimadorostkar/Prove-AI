@@ -19,7 +19,8 @@ export async function initCommand(io: IO, opts: GlobalOptions & { force?: boolea
 
   const config = await loadConfig(io.cwd);
   const checks = new Set<CheckId>();
-  for (const name of Object.keys(config.profiles)) for (const c of resolveProfile(config, name).checks) checks.add(c);
+  for (const name of Object.keys(config.profiles))
+    for (const c of resolveProfile(config, name).checks) checks.add(c);
   const doctor = await runDoctor(io.cwd, { env: io.env, checks: [...checks] });
 
   if (doctor.missing.length) {

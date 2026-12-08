@@ -9,7 +9,8 @@ export async function doctorCommand(
 ): Promise<number> {
   const config = await loadConfig(io.cwd, opts.config);
   const checks = new Set<CheckId>();
-  for (const name of Object.keys(config.profiles)) for (const c of resolveProfile(config, name).checks) checks.add(c);
+  for (const name of Object.keys(config.profiles))
+    for (const c of resolveProfile(config, name).checks) checks.add(c);
 
   const cacheDir = io.env.VVKIT_CACHE_DIR;
   const report = await runDoctor(io.cwd, {

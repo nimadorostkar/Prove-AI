@@ -14,7 +14,10 @@ describe('renderInitConfig', () => {
     'renders a valid config for languages %j',
     async (languages) => {
       const dir = tmp();
-      writeFileSync(join(dir, 'vvkit.config.yaml'), renderInitConfig({ languages: [...languages], base: 'origin/main' }));
+      writeFileSync(
+        join(dir, 'vvkit.config.yaml'),
+        renderInitConfig({ languages: [...languages], base: 'origin/main' }),
+      );
       const c = await loadConfig(dir);
       expect(c.project.languages ?? []).toEqual(languages);
       expect(c.project.base).toBe('origin/main');
@@ -35,7 +38,10 @@ describe('detectDefaultBase', () => {
     expect(detectDefaultBase(null)).toBe('origin/main');
     mkdirSync(join(root, '.git', 'refs', 'remotes', 'origin'), { recursive: true });
     expect(detectDefaultBase(root)).toBe('origin/main');
-    writeFileSync(join(root, '.git', 'refs', 'remotes', 'origin', 'HEAD'), 'ref: refs/remotes/origin/develop\n');
+    writeFileSync(
+      join(root, '.git', 'refs', 'remotes', 'origin', 'HEAD'),
+      'ref: refs/remotes/origin/develop\n',
+    );
     expect(detectDefaultBase(root)).toBe('origin/develop');
   });
 });

@@ -71,15 +71,6 @@ export const TOOL_CATALOG: readonly ToolDef[] = [
     install: { kind: 'node', pkg: 'prettier' },
   },
   {
-    name: 'biome',
-    bin: 'biome',
-    language: 'node',
-    checks: ['format', 'lint'],
-    versionArgs: ['--version'],
-    local: 'node',
-    install: { kind: 'node', pkg: '@biomejs/biome' },
-  },
-  {
     name: 'eslint',
     bin: 'eslint',
     language: 'node',
@@ -87,6 +78,15 @@ export const TOOL_CATALOG: readonly ToolDef[] = [
     versionArgs: ['--version'],
     local: 'node',
     install: { kind: 'node', pkg: 'eslint' },
+  },
+  {
+    name: 'biome',
+    bin: 'biome',
+    language: 'node',
+    checks: ['format', 'lint'],
+    versionArgs: ['--version'],
+    local: 'node',
+    install: { kind: 'node', pkg: '@biomejs/biome' },
   },
   {
     name: 'tsc',

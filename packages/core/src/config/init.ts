@@ -21,7 +21,9 @@ export function renderInitConfig(opts: { languages: Language[]; base: string }):
     'version: 1',
     '',
     'project:',
-    ...(opts.languages.length ? [`  languages: [${opts.languages.join(', ')}]`] : ['  # languages: auto-detected']),
+    ...(opts.languages.length
+      ? [`  languages: [${opts.languages.join(', ')}]`]
+      : ['  # languages: auto-detected']),
     `  base: ${opts.base}`,
     '  ignore: []',
     '',

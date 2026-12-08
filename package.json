@@ -7,14 +7,15 @@
     "node": ">=20.19"
   },
   "scripts": {
-    "build": "pnpm -r --filter ./packages/* build",
-    "test": "vitest run",
+    "build": "pnpm -r build",
+    "test": "pnpm -s build && vitest run",
     "test:watch": "vitest",
     "lint": "eslint . && prettier --check .",
     "typecheck": "pnpm -r typecheck",
     "format": "prettier --write .",
     "schema": "pnpm --filter @vvkit/core build && node scripts/gen-schemas.mjs",
-    "changeset": "changeset"
+    "changeset": "changeset",
+    "test:unit": "vitest run"
   },
   "devDependencies": {
     "@changesets/cli": "^2.29.0",
