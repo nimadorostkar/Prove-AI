@@ -3,3 +3,4 @@ coverage
 pnpm-lock.yaml
 docs
 schema/*.json
+*.md

@@ -33,7 +33,11 @@ function isExecutableFile(p: string, platform: NodeJS.Platform): boolean {
 function candidates(dir: string, bin: string, platform: NodeJS.Platform, env: NodeJS.ProcessEnv): string[] {
   if (platform !== 'win32') return [join(dir, bin)];
   const exts = (env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean);
-  return [...exts.map((e) => join(dir, bin + e.toLowerCase())), ...exts.map((e) => join(dir, bin + e)), join(dir, bin)];
+  return [
+    ...exts.map((e) => join(dir, bin + e.toLowerCase())),
+    ...exts.map((e) => join(dir, bin + e)),
+    join(dir, bin),
+  ];
 }
 
 /** Search PATH for an executable (no `which`, no shell). */
@@ -48,7 +52,12 @@ export function findOnPath(bin: string, opts: ResolveOptions = {}): string | und
 }
 
 /** Walk up from cwd (to the git root or filesystem root) looking in node_modules/.bin. */
-export function findNodeBin(bin: string, cwd: string, stopAt: string | null, opts: ResolveOptions = {}): string | undefined {
+export function findNodeBin(
+  bin: string,
+  cwd: string,
+  stopAt: string | null,
+  opts: ResolveOptions = {},
+): string | undefined {
   const platform = opts.platform ?? process.platform;
   const env = opts.env ?? process.env;
   let dir = resolve(cwd);
@@ -69,12 +78,17 @@ export function findPythonBin(bin: string, root: string, opts: ResolveOptions = 
   const env = opts.env ?? process.env;
   const sub = platform === 'win32' ? 'Scripts' : 'bin';
   for (const venv of ['.venv', 'venv']) {
-    for (const c of candidates(join(root, venv, sub), bin, platform, env)) if (isExecutableFile(c, platform)) return c;
+    for (const c of candidates(join(root, venv, sub), bin, platform, env))
+      if (isExecutableFile(c, platform)) return c;
   }
   return undefined;
 }
 
-export function resolveTool(def: ToolDef, project: ProjectInfo, opts: ResolveOptions = {}): string | undefined {
+export function resolveTool(
+  def: ToolDef,
+  project: ProjectInfo,
+  opts: ResolveOptions = {},
+): string | undefined {
   if (def.local === 'node') {
     const local = findNodeBin(def.bin, project.root, project.gitRoot, opts);
     if (local) return local;
@@ -94,7 +108,11 @@ type VersionCache = Record<string, string>;
 const memo = new Map<string, string | undefined>();
 
 /** `<tool> --version`, cached per binary (path + mtime + size) in memory and in the cache dir. */
-export async function toolVersion(path: string, args: string[], cacheDir?: string): Promise<string | undefined> {
+export async function toolVersion(
+  path: string,
+  args: string[],
+  cacheDir?: string,
+): Promise<string | undefined> {
   let stamp = path;
   try {
     const s = statSync(path);
@@ -116,7 +134,11 @@ export async function toolVersion(path: string, args: string[], cacheDir?: strin
     memo.set(stamp, disk[stamp]);
     return disk[stamp];
   }
-  const r = await runTool([path, ...args], { cwd: dirname(path), timeoutMs: 10_000, maxOutputBytes: 64 * 1024 });
+  const r = await runTool([path, ...args], {
+    cwd: dirname(path),
+    timeoutMs: 10_000,
+    maxOutputBytes: 64 * 1024,
+  });
   const v = r.exitCode === null ? undefined : parseVersion(`${r.stdout}\n${r.stderr}`);
   memo.set(stamp, v);
   if (file && v !== undefined) {
@@ -139,7 +161,9 @@ export interface DetectToolsOptions extends ResolveOptions {
 
 export async function detectTools(project: ProjectInfo, opts: DetectToolsOptions = {}): Promise<ToolInfo[]> {
   const langs = opts.languages ?? project.languages;
-  const defs = (opts.catalog ?? TOOL_CATALOG).filter((d) => d.language === 'any' || langs.includes(d.language));
+  const defs = (opts.catalog ?? TOOL_CATALOG).filter(
+    (d) => d.language === 'any' || langs.includes(d.language),
+  );
   return Promise.all(
     defs.map(async (def) => {
       const path = resolveTool(def, project, opts);

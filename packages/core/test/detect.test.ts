@@ -13,7 +13,14 @@ import {
   expandWorkspaceGlob,
   findGitRoot,
 } from '../src/detect/project.js';
-import { detectTools, findNodeBin, findOnPath, findPythonBin, parseVersion, toolVersion } from '../src/detect/tools.js';
+import {
+  detectTools,
+  findNodeBin,
+  findOnPath,
+  findPythonBin,
+  parseVersion,
+  toolVersion,
+} from '../src/detect/tools.js';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'vvkit-detect-'));
 function files(root: string, spec: Record<string, string>) {
@@ -85,12 +92,20 @@ describe('project detection', () => {
     });
     expect(detectWorkspaces(root)).toEqual(['apps/web', 'packages/a', 'packages/b']);
 
-    const npm = files(tmp(), { 'package.json': '{"workspaces":{"packages":["libs/**"]}}', 'libs/x/y/package.json': '{}' });
+    const npm = files(tmp(), {
+      'package.json': '{"workspaces":{"packages":["libs/**"]}}',
+      'libs/x/y/package.json': '{}',
+    });
     expect(detectWorkspaces(npm)).toEqual(['libs/x/y']);
   });
 
   it('finds go.work modules', () => {
-    const root = files(tmp(), { 'go.work': 'go 1.23\n\nuse (\n  ./svc/a\n  ./svc/b\n)\nuse ./tools\n', 'svc/a/go.mod': '', 'svc/b/go.mod': '', 'tools/go.mod': '' });
+    const root = files(tmp(), {
+      'go.work': 'go 1.23\n\nuse (\n  ./svc/a\n  ./svc/b\n)\nuse ./tools\n',
+      'svc/a/go.mod': '',
+      'svc/b/go.mod': '',
+      'tools/go.mod': '',
+    });
     expect(detectWorkspaces(root)).toEqual(['svc/a', 'svc/b', 'tools']);
   });
 
@@ -111,7 +126,12 @@ describe('project detection', () => {
     expect(p.gitRoot).toBe(root);
     expect(findGitRoot(root)).toBe(root);
     const top = await detectProject(root);
-    expect(top).toMatchObject({ languages: ['node'], packageManager: 'pnpm', pythonManager: null, workspaces: [] });
+    expect(top).toMatchObject({
+      languages: ['node'],
+      packageManager: 'pnpm',
+      pythonManager: null,
+      workspaces: [],
+    });
   });
 });
 
@@ -130,7 +150,9 @@ describe('tool resolution', () => {
   it('honors PATHEXT on Windows', () => {
     const dir = tmp();
     writeFileSync(join(dir, 'tool.cmd'), '');
-    expect(findOnPath('tool', { env: { PATH: dir, PATHEXT: '.EXE;.CMD' }, platform: 'win32' })).toBe(join(dir, 'tool.cmd'));
+    expect(findOnPath('tool', { env: { PATH: dir, PATHEXT: '.EXE;.CMD' }, platform: 'win32' })).toBe(
+      join(dir, 'tool.cmd'),
+    );
   });
 
   it('prefers node_modules/.bin walking up to the git root only', () => {
@@ -173,11 +195,49 @@ describe('tool resolution', () => {
 
 describe('detectTools / doctor', () => {
   const catalog: ToolDef[] = [
-    { name: 'git', bin: 'git-fake', language: 'any', checks: [], versionArgs: ['--version'], install: { kind: 'text', text: 'install git' } },
-    { name: 'lintA', bin: 'linta', language: 'node', checks: ['lint'], versionArgs: ['--version'], local: 'node', install: { kind: 'node', pkg: 'lint-a' } },
-    { name: 'lintB', bin: 'lintb', language: 'node', checks: ['lint'], versionArgs: ['--version'], local: 'node', install: { kind: 'node', pkg: 'lint-b' } },
-    { name: 'tester', bin: 'tester', language: 'node', checks: ['test'], versionArgs: null, local: 'node', install: { kind: 'node', pkg: 'tester' } },
-    { name: 'pylint', bin: 'pylint', language: 'python', checks: ['lint'], versionArgs: ['--version'], install: { kind: 'python', pkg: 'pylint' } },
+    {
+      name: 'git',
+      bin: 'git-fake',
+      language: 'any',
+      checks: [],
+      versionArgs: ['--version'],
+      install: { kind: 'text', text: 'install git' },
+    },
+    {
+      name: 'lintA',
+      bin: 'linta',
+      language: 'node',
+      checks: ['lint'],
+      versionArgs: ['--version'],
+      local: 'node',
+      install: { kind: 'node', pkg: 'lint-a' },
+    },
+    {
+      name: 'lintB',
+      bin: 'lintb',
+      language: 'node',
+      checks: ['lint'],
+      versionArgs: ['--version'],
+      local: 'node',
+      install: { kind: 'node', pkg: 'lint-b' },
+    },
+    {
+      name: 'tester',
+      bin: 'tester',
+      language: 'node',
+      checks: ['test'],
+      versionArgs: null,
+      local: 'node',
+      install: { kind: 'node', pkg: 'tester' },
+    },
+    {
+      name: 'pylint',
+      bin: 'pylint',
+      language: 'python',
+      checks: ['lint'],
+      versionArgs: ['--version'],
+      install: { kind: 'python', pkg: 'pylint' },
+    },
   ];
 
   function project() {

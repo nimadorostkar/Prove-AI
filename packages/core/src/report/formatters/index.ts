@@ -3,7 +3,12 @@ import type { Report } from '../model.js';
 import { formatAgent, type AgentFormatOptions } from './agent.js';
 import { formatPretty, type PrettyFormatOptions } from './pretty.js';
 
-export { formatAgent, ANTI_GAMING_LINE, AGENT_DEFAULT_BUDGET_TOKENS, AGENT_DEFAULT_MAX_FINDINGS } from './agent.js';
+export {
+  formatAgent,
+  ANTI_GAMING_LINE,
+  AGENT_DEFAULT_BUDGET_TOKENS,
+  AGENT_DEFAULT_MAX_FINDINGS,
+} from './agent.js';
 export { formatPretty } from './pretty.js';
 export { formatDuration, plural } from './util.js';
 

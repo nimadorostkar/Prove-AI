@@ -85,7 +85,9 @@ export async function runTasks(tasks: readonly Task[], opts: RunTasksOptions = {
     const p = usePipeline ? DEFAULT_EDGES[t.id] : undefined;
     const present = (ids: string[] | undefined) => (ids ?? []).filter((d) => byId.has(d) && d !== t.id);
     const requires = [...new Set([...present(t.requires), ...present(p?.requires)])];
-    const after = [...new Set([...present(t.after), ...present(p?.after)])].filter((d) => !requires.includes(d));
+    const after = [...new Set([...present(t.after), ...present(p?.after)])].filter(
+      (d) => !requires.includes(d),
+    );
     return { requires, after };
   };
 
@@ -95,7 +97,14 @@ export async function runTasks(tasks: readonly Task[], opts: RunTasksOptions = {
   const external = opts.signal;
 
   const execute = async (t: Task, requireResults: CheckResult[]): Promise<CheckResult> => {
-    const skip = (message: string): CheckResult => ({ id: t.id, status: 'skipped', durationMs: 0, cached: false, message, findings: [] });
+    const skip = (message: string): CheckResult => ({
+      id: t.id,
+      status: 'skipped',
+      durationMs: 0,
+      cached: false,
+      message,
+      findings: [],
+    });
     if (external?.aborted) return skip('interrupted');
     if (opts.failFast && failedFirst !== undefined) return skip(`fail-fast: ${failedFirst} failed`);
     const bad = requireResults.find((r) => r.status !== 'pass');

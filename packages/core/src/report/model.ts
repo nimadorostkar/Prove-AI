@@ -84,9 +84,17 @@ export type ReportSummary = Report['summary'];
 const EVIDENCE_MAX = 400;
 
 /** Stable identity of a finding, independent of line numbers so it survives unrelated edits. */
-export function fingerprint(f: { checkId: string; ruleId: string; message: string; location?: Partial<Location> & { file: string } }): string {
+export function fingerprint(f: {
+  checkId: string;
+  ruleId: string;
+  message: string;
+  location?: Partial<Location> & { file: string };
+}): string {
   const file = f.location?.file.replaceAll('\\', '/') ?? '';
-  return createHash('sha256').update([f.checkId, f.ruleId, file, f.message].join('\u0000')).digest('hex').slice(0, 16);
+  return createHash('sha256')
+    .update([f.checkId, f.ruleId, file, f.message].join('\u0000'))
+    .digest('hex')
+    .slice(0, 16);
 }
 
 export function makeFinding(f: Omit<Finding, 'fingerprint'>): Finding {
@@ -100,7 +108,10 @@ export function makeFinding(f: Omit<Finding, 'fingerprint'>): Finding {
 const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
 /** ULID: 48-bit ms timestamp + 80 bits of randomness, Crockford base32. */
-export function ulid(now: number = Date.now(), random: () => number = () => randomInt(0, 2 ** 32) / 2 ** 32): string {
+export function ulid(
+  now: number = Date.now(),
+  random: () => number = () => randomInt(0, 2 ** 32) / 2 ** 32,
+): string {
   let time = '';
   let t = now;
   for (let i = 0; i < 10; i++) {

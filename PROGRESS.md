@@ -9,7 +9,9 @@
 - Phase 0.6 — formatters json / pretty / agent (agent output matches docs/04 example byte-for-byte)
 
 ## In progress
-- Phase 0.7 — detect
+- Phase 0.7 — detect: languages, package managers, workspaces (pnpm/npm/go.work), tool resolution (node_modules/.bin, venv, PATH) with version cache, doctor report
+
+- Phase 0.8 — CLI init / doctor
 
 ## Blocked
 - (none)

@@ -152,7 +152,10 @@ function readRaw(file: string): unknown {
     if (problem) throw problem;
     return doc.toJS();
   } catch (e) {
-    throw new ConfigError([{ path: '(file)', message: `cannot parse ${name}: ${(e as Error).message}` }], file);
+    throw new ConfigError(
+      [{ path: '(file)', message: `cannot parse ${name}: ${(e as Error).message}` }],
+      file,
+    );
   }
 }
 

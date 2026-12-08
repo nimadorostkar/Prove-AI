@@ -38,13 +38,26 @@ describe('parseConfig', () => {
         testPatterns: { node: ['**/*.test.ts'], python: ['tests/**/test_*.py'] },
       },
       profiles: {
-        fast: { checks: ['format', 'lint', 'typecheck', 'ai-guard', 'secrets'], timeoutSec: 20, failFast: true },
-        standard: { extends: 'fast', checks: ['test', 'coverage'], timeoutSec: 180, mutation: { sample: 0.4 } },
+        fast: {
+          checks: ['format', 'lint', 'typecheck', 'ai-guard', 'secrets'],
+          timeoutSec: 20,
+          failFast: true,
+        },
+        standard: {
+          extends: 'fast',
+          checks: ['test', 'coverage'],
+          timeoutSec: 180,
+          mutation: { sample: 0.4 },
+        },
       },
       gates: { coverage: { minDiffCoverage: 80, minTotalDelta: -0.5 }, sast: { maxSeverity: 'medium' } },
       tools: { test: { node: { command: ['pnpm', 'vitest', 'run'] } } },
       aiGuard: { allowSuppressionsWithReason: true, hugeDiffLines: 800, registryCheck: true },
-      trace: { specFiles: ['specs/**/*.md'], reqPattern: 'REQ-[0-9]{3,}', testTagPattern: '@req\\s+(REQ-[0-9]{3,})' },
+      trace: {
+        specFiles: ['specs/**/*.md'],
+        reqPattern: 'REQ-[0-9]{3,}',
+        testTagPattern: '@req\\s+(REQ-[0-9]{3,})',
+      },
       protected: ['vvkit.config.yaml'],
     });
     expect(c.project.languages).toEqual(['node', 'python']);
@@ -191,7 +204,10 @@ describe('findConfigFile / loadConfig', () => {
   it('loads JSON configs', async () => {
     const dir = tmp();
     mkdirSync(join(dir, '.git'));
-    writeFileSync(join(dir, 'vvkit.config.json'), JSON.stringify({ version: 1, aiGuard: { hugeDiffLines: 9 } }));
+    writeFileSync(
+      join(dir, 'vvkit.config.json'),
+      JSON.stringify({ version: 1, aiGuard: { hugeDiffLines: 9 } }),
+    );
     expect((await loadConfig(dir)).aiGuard.hugeDiffLines).toBe(9);
   });
 

@@ -20,8 +20,18 @@ const check = (over: Partial<CheckResult> & Pick<CheckResult, 'id' | 'status'>):
 
 describe('fingerprint', () => {
   it('is stable for the same inputs and ignores line numbers', () => {
-    const a = fingerprint({ checkId: 'lint', ruleId: 'eslint/x', message: 'm', location: { file: 'a.ts', startLine: 1 } });
-    const b = fingerprint({ checkId: 'lint', ruleId: 'eslint/x', message: 'm', location: { file: 'a.ts', startLine: 9 } });
+    const a = fingerprint({
+      checkId: 'lint',
+      ruleId: 'eslint/x',
+      message: 'm',
+      location: { file: 'a.ts', startLine: 1 },
+    });
+    const b = fingerprint({
+      checkId: 'lint',
+      ruleId: 'eslint/x',
+      message: 'm',
+      location: { file: 'a.ts', startLine: 9 },
+    });
     expect(a).toBe(b);
     expect(a).toMatch(/^[0-9a-f]{16}$/);
   });
@@ -37,23 +47,43 @@ describe('fingerprint', () => {
   });
 
   it('normalizes Windows path separators', () => {
-    const a = fingerprint({ checkId: 'lint', ruleId: 'r', message: 'm', location: { file: 'src\\a.ts', startLine: 1 } });
-    const b = fingerprint({ checkId: 'lint', ruleId: 'r', message: 'm', location: { file: 'src/a.ts', startLine: 1 } });
+    const a = fingerprint({
+      checkId: 'lint',
+      ruleId: 'r',
+      message: 'm',
+      location: { file: 'src\\a.ts', startLine: 1 },
+    });
+    const b = fingerprint({
+      checkId: 'lint',
+      ruleId: 'r',
+      message: 'm',
+      location: { file: 'src/a.ts', startLine: 1 },
+    });
     expect(a).toBe(b);
   });
 });
 
 describe('makeFinding', () => {
   it('fills the fingerprint and trims evidence to 400 chars', () => {
-    const f = makeFinding({ checkId: 'lint', ruleId: 'r', severity: 'error', message: 'm', evidence: 'x'.repeat(1000) });
+    const f = makeFinding({
+      checkId: 'lint',
+      ruleId: 'r',
+      severity: 'error',
+      message: 'm',
+      evidence: 'x'.repeat(1000),
+    });
     expect(f.fingerprint).toHaveLength(16);
     expect(f.evidence).toHaveLength(400);
     expect(f.evidence?.endsWith('…')).toBe(true);
   });
 
   it('keeps short evidence untouched and omits absent evidence', () => {
-    expect(makeFinding({ checkId: 'lint', ruleId: 'r', severity: 'info', message: 'm', evidence: 'abc' }).evidence).toBe('abc');
-    expect('evidence' in makeFinding({ checkId: 'lint', ruleId: 'r', severity: 'info', message: 'm' })).toBe(false);
+    expect(
+      makeFinding({ checkId: 'lint', ruleId: 'r', severity: 'info', message: 'm', evidence: 'abc' }).evidence,
+    ).toBe('abc');
+    expect('evidence' in makeFinding({ checkId: 'lint', ruleId: 'r', severity: 'info', message: 'm' })).toBe(
+      false,
+    );
   });
 });
 
@@ -82,7 +112,13 @@ describe('summarize / verdictOf', () => {
       check({ id: 'typecheck', status: 'pass', findings: [warn] }),
       check({ id: 'mutation', status: 'fail' }),
     ]);
-    expect(s).toEqual({ errors: 1, warnings: 2, failedGates: ['lint', 'mutation'], errored: [], skipped: [] });
+    expect(s).toEqual({
+      errors: 1,
+      warnings: 2,
+      failedGates: ['lint', 'mutation'],
+      errored: [],
+      skipped: [],
+    });
   });
 
   it.each([
@@ -105,13 +141,24 @@ describe('buildReport', () => {
       startedAt: new Date('2026-12-08T10:00:00Z'),
       durationMs: 42,
       scope: { mode: 'diff', base: 'abc', files: 2, impactedTests: 0 },
-      checks: [check({ id: 'lint', status: 'fail', findings: [makeFinding({ checkId: 'lint', ruleId: 'r', severity: 'error', message: 'm' })] })],
+      checks: [
+        check({
+          id: 'lint',
+          status: 'fail',
+          findings: [makeFinding({ checkId: 'lint', ruleId: 'r', severity: 'error', message: 'm' })],
+        }),
+      ],
       seed: 7,
       runId: 'ID',
     });
     expect(r.reportVersion).toBe(REPORT_VERSION);
     expect(r.verdict).toBe('fail');
-    expect(r.run).toMatchObject({ id: 'ID', startedAt: '2026-12-08T10:00:00.000Z', seed: 7, profile: 'fast' });
+    expect(r.run).toMatchObject({
+      id: 'ID',
+      startedAt: '2026-12-08T10:00:00.000Z',
+      seed: 7,
+      profile: 'fast',
+    });
     expect(r.trustScore).toBeNull();
     expect(reportSchema.parse(r)).toEqual(r);
   });

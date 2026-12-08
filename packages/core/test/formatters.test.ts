@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { formatDuration, formatReport } from '../src/report/formatters/index.js';
-import { buildReport, makeFinding, type CheckResult, type Finding, type Report } from '../src/report/model.js';
+import {
+  buildReport,
+  makeFinding,
+  type CheckResult,
+  type Finding,
+  type Report,
+} from '../src/report/model.js';
 
 const f = (o: Partial<Finding> & Pick<Finding, 'checkId' | 'ruleId' | 'message'>) =>
   makeFinding({ severity: 'error', ...o });
@@ -112,7 +118,12 @@ describe('agent format', () => {
 
   it('collapses the same rule in the same file into one item with a count', () => {
     const lines = [5, 9, 30].map((n) =>
-      f({ checkId: 'lint', ruleId: 'eslint/no-unused-vars', message: 'x is unused.', location: { file: 'a.ts', startLine: n } }),
+      f({
+        checkId: 'lint',
+        ruleId: 'eslint/no-unused-vars',
+        message: 'x is unused.',
+        location: { file: 'a.ts', startLine: n },
+      }),
     );
     const out = formatReport(report([check({ id: 'lint', status: 'fail', findings: lines })]), 'agent');
     expect(out).toContain('1. [lint eslint/no-unused-vars] a.ts:5 (×3: lines 5, 9, 30) — x is unused.');
@@ -130,7 +141,11 @@ describe('agent format', () => {
   it('orders errors by check priority, then file and line', () => {
     const out = formatReport(
       report([
-        check({ id: 'test', status: 'fail', findings: [f({ checkId: 'test', ruleId: 'test/failed', message: 'T' })] }),
+        check({
+          id: 'test',
+          status: 'fail',
+          findings: [f({ checkId: 'test', ruleId: 'test/failed', message: 'T' })],
+        }),
         check({
           id: 'lint',
           status: 'fail',
@@ -152,7 +167,9 @@ describe('agent format', () => {
     const many = Array.from({ length: 20 }, (_, i) =>
       f({ checkId: 'lint', ruleId: `r${i}`, message: `m${i}`, location: { file: 'a.ts', startLine: i + 1 } }),
     );
-    const out = formatReport(report([check({ id: 'lint', status: 'fail', findings: many })]), 'agent', { maxFindings: 5 });
+    const out = formatReport(report([check({ id: 'lint', status: 'fail', findings: many })]), 'agent', {
+      maxFindings: 5,
+    });
     expect(out).toContain('5. [lint r4]');
     expect(out).not.toContain('6. ');
     expect(out).toContain('(+15 errors hidden;');
@@ -160,7 +177,12 @@ describe('agent format', () => {
 
   it('stays within the token budget (≈ chars ÷ 4) but always shows the first item', () => {
     const many = Array.from({ length: 50 }, (_, i) =>
-      f({ checkId: 'lint', ruleId: `r${i}`, message: 'x'.repeat(200), location: { file: 'a.ts', startLine: i + 1 } }),
+      f({
+        checkId: 'lint',
+        ruleId: `r${i}`,
+        message: 'x'.repeat(200),
+        location: { file: 'a.ts', startLine: i + 1 },
+      }),
     );
     const out = formatReport(report([check({ id: 'lint', status: 'fail', findings: many })]), 'agent', {
       budgetTokens: 300,
@@ -170,7 +192,9 @@ describe('agent format', () => {
     expect(out).toContain('1. [lint r0]');
     expect(out).toMatch(/\(\+\d+ errors hidden;/);
 
-    const tiny = formatReport(report([check({ id: 'lint', status: 'fail', findings: many })]), 'agent', { budgetTokens: 10 });
+    const tiny = formatReport(report([check({ id: 'lint', status: 'fail', findings: many })]), 'agent', {
+      budgetTokens: 10,
+    });
     expect(tiny).toContain('1. [lint r0]');
   });
 
@@ -180,7 +204,15 @@ describe('agent format', () => {
         check({
           id: 'lint',
           status: 'pass',
-          findings: [f({ checkId: 'lint', ruleId: 'r', severity: 'warning', message: 'meh', location: { file: 'a.ts', startLine: 1 } })],
+          findings: [
+            f({
+              checkId: 'lint',
+              ruleId: 'r',
+              severity: 'warning',
+              message: 'meh',
+              location: { file: 'a.ts', startLine: 1 },
+            }),
+          ],
         }),
       ]),
       'agent',
@@ -190,7 +222,13 @@ describe('agent format', () => {
 
   it('omits info findings', () => {
     const out = formatReport(
-      report([check({ id: 'lint', status: 'pass', findings: [f({ checkId: 'lint', ruleId: 'r', severity: 'info', message: 'fyi' })] })]),
+      report([
+        check({
+          id: 'lint',
+          status: 'pass',
+          findings: [f({ checkId: 'lint', ruleId: 'r', severity: 'info', message: 'fyi' })],
+        }),
+      ]),
       'agent',
     );
     expect(out).toBe('VVKIT: PASS (profile=fast, 0 errors, 0 warnings, 4.2s)');
@@ -215,12 +253,20 @@ describe('agent format', () => {
   it('marks interrupted runs', () => {
     const r = report([]);
     r.run.interrupted = true;
-    expect(formatReport(r, 'agent')).toBe('VVKIT: PASS (profile=fast, 0 errors, 0 warnings, 4.2s, interrupted)');
+    expect(formatReport(r, 'agent')).toBe(
+      'VVKIT: PASS (profile=fast, 0 errors, 0 warnings, 4.2s, interrupted)',
+    );
   });
 
   it('prints location-less findings without a location', () => {
     const out = formatReport(
-      report([check({ id: 'ai-guard', status: 'fail', findings: [f({ checkId: 'ai-guard', ruleId: 'vvkit/huge-diff', message: 'Too big.' })] })]),
+      report([
+        check({
+          id: 'ai-guard',
+          status: 'fail',
+          findings: [f({ checkId: 'ai-guard', ruleId: 'vvkit/huge-diff', message: 'Too big.' })],
+        }),
+      ]),
       'agent',
     );
     expect(out).toContain('1. [ai-guard vvkit/huge-diff] Too big.');
@@ -233,7 +279,12 @@ describe('pretty format', () => {
       report([
         ...docsExample.checks,
         check({ id: 'test', status: 'error', message: 'timed out after 180s', durationMs: 180_000 }),
-        check({ id: 'mutation', status: 'skipped', message: 'requires test to pass (it was error)', durationMs: 0 }),
+        check({
+          id: 'mutation',
+          status: 'skipped',
+          message: 'requires test to pass (it was error)',
+          durationMs: 0,
+        }),
         check({ id: 'format', status: 'pass', cached: true }),
       ]),
       'pretty',

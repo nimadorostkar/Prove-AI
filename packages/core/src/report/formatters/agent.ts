@@ -41,8 +41,12 @@ function groupFindings(findings: Finding[]): Item[] {
     const first = g[0]!;
     let loc = '';
     if (first.location) {
-      loc = first.location.startLine > 0 ? `${first.location.file}:${first.location.startLine}` : first.location.file;
-      if (g.length > 1) loc += ` (×${g.length}: lines ${g.map((x) => x.location?.startLine ?? 0).join(', ')})`;
+      loc =
+        first.location.startLine > 0
+          ? `${first.location.file}:${first.location.startLine}`
+          : first.location.file;
+      if (g.length > 1)
+        loc += ` (×${g.length}: lines ${g.map((x) => x.location?.startLine ?? 0).join(', ')})`;
       loc += ' ';
     } else if (g.length > 1) {
       loc = `(×${g.length}) `;
@@ -65,7 +69,9 @@ function hiddenLine(errors: number, warnings: number): string | null {
   const parts: string[] = [];
   if (errors) parts.push(plural(errors, 'error'));
   if (warnings) parts.push(plural(warnings, 'warning'));
-  return parts.length ? `(+${parts.join(', ')} hidden; run \`vvkit check --format pretty\` for everything)` : null;
+  return parts.length
+    ? `(+${parts.join(', ')} hidden; run \`vvkit check --format pretty\` for everything)`
+    : null;
 }
 
 /**
@@ -98,7 +104,9 @@ export function formatAgent(report: Report, opts: AgentFormatOptions = {}): stri
       warnings: 0,
     }));
 
-  const primary = [...errorItems, ...gateItems].sort((a, b) => a.rank - b.rank || a.file.localeCompare(b.file) || a.line - b.line);
+  const primary = [...errorItems, ...gateItems].sort(
+    (a, b) => a.rank - b.rank || a.file.localeCompare(b.file) || a.line - b.line,
+  );
   const candidates = errorItems.length > 0 ? primary : [...primary, ...warningItems];
   let hiddenErrors = 0;
   let hiddenWarnings = errorItems.length > 0 ? warningItems.reduce((n, i) => n + i.warnings, 0) : 0;
@@ -106,7 +114,9 @@ export function formatAgent(report: Report, opts: AgentFormatOptions = {}): stri
   const tail: string[] = [];
   const errored = report.checks.filter((c) => c.status === 'error');
   if (errored.length) {
-    tail.push('vvkit could not run some checks. This is a tooling problem, not a code defect; tell the user.');
+    tail.push(
+      'vvkit could not run some checks. This is a tooling problem, not a code defect; tell the user.',
+    );
     for (const c of errored) tail.push(`- [${c.id}] ${c.message ?? 'error'}`);
   }
   const skipped = report.checks.filter((c) => c.status === 'skipped');

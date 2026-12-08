@@ -113,10 +113,13 @@ export function detectWorkspaces(root: string): string[] {
   const patterns: string[] = [];
   if (existsSync(join(root, 'pnpm-workspace.yaml'))) {
     try {
-      const y = parseYaml(readFileSync(join(root, 'pnpm-workspace.yaml'), 'utf8'), { logLevel: 'silent' }) as {
+      const y = parseYaml(readFileSync(join(root, 'pnpm-workspace.yaml'), 'utf8'), {
+        logLevel: 'silent',
+      }) as {
         packages?: unknown;
       } | null;
-      if (Array.isArray(y?.packages)) patterns.push(...y.packages.filter((p): p is string => typeof p === 'string'));
+      if (Array.isArray(y?.packages))
+        patterns.push(...y.packages.filter((p): p is string => typeof p === 'string'));
     } catch {
       /* unreadable workspace file: treat as no workspaces */
     }

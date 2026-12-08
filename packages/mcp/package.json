@@ -5,10 +5,14 @@
   "description": "MCP server exposing vvkit verification tools (phase 3)",
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=20.19" },
+  "engines": {
+    "node": ">=20.19"
+  },
   "scripts": {
     "build": "tsup src/index.ts --format esm --dts --clean --target node20",
     "typecheck": "tsc -p tsconfig.json"
   },
-  "dependencies": { "@vvkit/core": "workspace:*" }
+  "dependencies": {
+    "@vvkit/core": "workspace:*"
+  }
 }

@@ -4,11 +4,20 @@
   "description": "vvkit core engine: config, detection, scope, checks, AI guards, runner, scoring, reports",
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=20.19" },
-  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsup src/index.ts --format esm --dts --clean --target node20",
     "typecheck": "tsc -p tsconfig.json"

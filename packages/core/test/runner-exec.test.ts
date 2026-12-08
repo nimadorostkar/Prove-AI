@@ -8,7 +8,10 @@ const node = process.execPath;
 describe('runTool', () => {
   it('passes argv verbatim (no shell interpretation) and sets CI env', async () => {
     const weird = ['a b', '$(echo pwned)', '; rm -rf /', '"quoted"', '*.ts'];
-    const r = await runTool([node, tool('echo.mjs'), ...weird], { cwd: import.meta.dirname, env: { X: 'y' } });
+    const r = await runTool([node, tool('echo.mjs'), ...weird], {
+      cwd: import.meta.dirname,
+      env: { X: 'y' },
+    });
     expect(r.exitCode).toBe(0);
     const out = JSON.parse(r.stdout);
     expect(out.args).toEqual(weird);
@@ -37,7 +40,10 @@ describe('runTool', () => {
   it('cancels on abort signal', async () => {
     const ac = new AbortController();
     setTimeout(() => ac.abort(), 200);
-    const r = await runTool([node, tool('sleep.mjs'), '10000'], { cwd: import.meta.dirname, signal: ac.signal });
+    const r = await runTool([node, tool('sleep.mjs'), '10000'], {
+      cwd: import.meta.dirname,
+      signal: ac.signal,
+    });
     expect(r.aborted).toBe(true);
     expect(r.timedOut).toBe(false);
   });
@@ -56,7 +62,10 @@ describe('runTool', () => {
   });
 
   it('does not truncate output exactly at the cap', async () => {
-    const r = await runTool([node, tool('spam.mjs'), '1000'], { cwd: import.meta.dirname, maxOutputBytes: 1000 });
+    const r = await runTool([node, tool('spam.mjs'), '1000'], {
+      cwd: import.meta.dirname,
+      maxOutputBytes: 1000,
+    });
     expect(r.truncated).toBe(false);
     expect(r.stdout).toBe('a'.repeat(1000));
   });

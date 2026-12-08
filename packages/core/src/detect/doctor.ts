@@ -49,13 +49,19 @@ export async function runDoctor(cwd: string, opts: DoctorOptions = {}): Promise<
 
   const git = byName.get('git');
   if (git) {
-    coverage.push({ language: 'any', check: 'scope', ...(git.available ? { satisfiedBy: 'git' } : { suggest: { tool: 'git', install: git.install } }) });
+    coverage.push({
+      language: 'any',
+      check: 'scope',
+      ...(git.available ? { satisfiedBy: 'git' } : { suggest: { tool: 'git', install: git.install } }),
+    });
     if (!git.available) need(git, 'scope (git diff)');
   }
 
   for (const lang of ['any', ...project.languages] as const) {
     const defs = catalog.filter((d) => d.language === lang);
-    const checks = [...new Set(defs.flatMap((d) => d.checks))].filter((c) => !opts.checks || opts.checks.includes(c));
+    const checks = [...new Set(defs.flatMap((d) => d.checks))].filter(
+      (c) => !opts.checks || opts.checks.includes(c),
+    );
     for (const check of checks) {
       const candidates = defs.filter((d) => d.checks.includes(check)).map((d) => byName.get(d.name)!);
       const found = candidates.find((t) => t.available);
@@ -88,7 +94,11 @@ function projectLine(r: DoctorReport): string {
   return parts.join(' · ');
 }
 
-export function formatDoctor(r: DoctorReport, format: 'pretty' | 'json' | 'agent', opts: { color?: boolean } = {}): string {
+export function formatDoctor(
+  r: DoctorReport,
+  format: 'pretty' | 'json' | 'agent',
+  opts: { color?: boolean } = {},
+): string {
   if (format === 'json') return JSON.stringify(r, null, 2);
   if (format === 'agent') {
     const head = r.ok
@@ -96,7 +106,9 @@ export function formatDoctor(r: DoctorReport, format: 'pretty' | 'json' | 'agent
       : `VVKIT DOCTOR: ${r.missing.length} missing tool${r.missing.length === 1 ? '' : 's'} (${projectLine(r)})`;
     const lines = [head];
     for (const m of r.missing) lines.push(`- ${m.tool} (${m.neededFor.join(', ')}): ${m.install}`);
-    const avail = r.tools.filter((t) => t.available).map((t) => (t.version ? `${t.name} ${t.version}` : t.name));
+    const avail = r.tools
+      .filter((t) => t.available)
+      .map((t) => (t.version ? `${t.name} ${t.version}` : t.name));
     if (avail.length) lines.push(`Available: ${avail.join(', ')}`);
     if (!r.project.languages.length) lines.push('No supported language detected (node, python, go).');
     return lines.join('\n');
@@ -117,7 +129,11 @@ export function formatDoctor(r: DoctorReport, format: 'pretty' | 'json' | 'agent
   lines.push('', 'Checks');
   for (const cov of r.checks) {
     const label = `  ${cov.language.padEnd(6)} ${cov.check.padEnd(11)}`;
-    lines.push(cov.satisfiedBy ? `${label} ${ok} ${cov.satisfiedBy}` : `${label} ${bad} missing → ${cov.suggest?.install ?? '?'}`);
+    lines.push(
+      cov.satisfiedBy
+        ? `${label} ${ok} ${cov.satisfiedBy}`
+        : `${label} ${bad} missing → ${cov.suggest?.install ?? '?'}`,
+    );
   }
   if (!r.project.languages.length) lines.push('', 'No supported language detected (node, python, go).');
   if (r.missing.length) {

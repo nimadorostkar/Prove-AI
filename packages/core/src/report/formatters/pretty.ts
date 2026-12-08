@@ -20,7 +20,11 @@ const ICON: Record<CheckResult['status'], [string, Style]> = {
 };
 
 function findingLine(f: Finding, width: number, paint: ReturnType<typeof painter>): string[] {
-  const loc = f.location ? (f.location.startLine > 0 ? `${f.location.file}:${f.location.startLine}` : f.location.file) : '';
+  const loc = f.location
+    ? f.location.startLine > 0
+      ? `${f.location.file}:${f.location.startLine}`
+      : f.location.file
+    : '';
   const sev = f.severity.padEnd(width);
   const sevPainted = paint(f.severity === 'error' ? 'red' : f.severity === 'warning' ? 'yellow' : 'dim', sev);
   const rule = f.ruleId && f.ruleId !== f.checkId ? `${paint('dim', f.ruleId)}  ` : '';
@@ -33,9 +37,14 @@ function findingLine(f: Finding, width: number, paint: ReturnType<typeof painter
 export function formatPretty(report: Report, opts: PrettyFormatOptions = {}): string {
   const paint = painter(opts.color ?? false);
   const { run, summary } = report;
-  const verdictStyle: Style = report.verdict === 'pass' ? 'green' : report.verdict === 'fail' ? 'red' : 'yellow';
+  const verdictStyle: Style =
+    report.verdict === 'pass' ? 'green' : report.verdict === 'fail' ? 'red' : 'yellow';
   const scope =
-    run.scope.mode === 'diff' ? `diff vs ${run.scope.base ?? '?'}` : run.scope.mode === 'files' ? 'explicit files' : run.scope.mode;
+    run.scope.mode === 'diff'
+      ? `diff vs ${run.scope.base ?? '?'}`
+      : run.scope.mode === 'files'
+        ? 'explicit files'
+        : run.scope.mode;
   const lines = [
     `${paint('bold', 'vvkit')}  ${paint(verdictStyle, report.verdict.toUpperCase())}  ` +
       `profile ${run.profile} · ${scope} · ${plural(run.scope.files, 'file')} · ${formatDuration(run.durationMs)}` +
@@ -50,7 +59,9 @@ export function formatPretty(report: Report, opts: PrettyFormatOptions = {}): st
     let detail: string;
     if (c.status === 'skipped' || c.status === 'error') detail = c.message ?? '';
     else {
-      const counts = [errs ? plural(errs, 'error') : '', warns ? plural(warns, 'warning') : ''].filter(Boolean).join(', ');
+      const counts = [errs ? plural(errs, 'error') : '', warns ? plural(warns, 'warning') : '']
+        .filter(Boolean)
+        .join(', ');
       detail = [counts, c.message ?? ''].filter(Boolean).join(' · ');
     }
     const time = c.status === 'skipped' ? '' : c.cached ? 'cached' : formatDuration(c.durationMs);

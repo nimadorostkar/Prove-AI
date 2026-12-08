@@ -100,12 +100,21 @@ describe('runTasks', () => {
   });
 
   it('skips a task whose required dependency did not pass (never mutate on a red suite)', async () => {
-    const { results } = await runTasks([task('test', 'fail'), task('mutation', 'pass', { requires: ['test'] })]);
-    expect(results[1]).toMatchObject({ id: 'mutation', status: 'skipped', message: 'requires test to pass (it was fail)' });
+    const { results } = await runTasks([
+      task('test', 'fail'),
+      task('mutation', 'pass', { requires: ['test'] }),
+    ]);
+    expect(results[1]).toMatchObject({
+      id: 'mutation',
+      status: 'skipped',
+      message: 'requires test to pass (it was fail)',
+    });
   });
 
   it('ignores dependencies that are not in the task set', async () => {
-    const { results } = await runTasks([task('mutation', 'pass', { requires: ['test'], after: ['coverage'] })]);
+    const { results } = await runTasks([
+      task('mutation', 'pass', { requires: ['test'], after: ['coverage'] }),
+    ]);
     expect(results[0]?.status).toBe('pass');
   });
 
@@ -144,7 +153,11 @@ describe('runTasks', () => {
 
   it('fail-fast skips tasks that have not started yet', async () => {
     const { results } = await runTasks(
-      [task('lint', 'fail', {}, 1), task('typecheck', 'pass', {}, 1), task('test', 'pass', { after: ['lint'] })],
+      [
+        task('lint', 'fail', {}, 1),
+        task('typecheck', 'pass', {}, 1),
+        task('test', 'pass', { after: ['lint'] }),
+      ],
       { failFast: true, concurrency: 1 },
     );
     expect(results.map((r) => r.status)).toEqual(['fail', 'skipped', 'skipped']);
@@ -199,9 +212,9 @@ describe('runTasks', () => {
   });
 
   it('rejects dependency cycles and duplicate ids', async () => {
-    await expect(runTasks([task('a', 'pass', { after: ['b'] }), task('b', 'pass', { after: ['a'] })])).rejects.toThrow(
-      /cycle/,
-    );
+    await expect(
+      runTasks([task('a', 'pass', { after: ['b'] }), task('b', 'pass', { after: ['a'] })]),
+    ).rejects.toThrow(/cycle/);
     await expect(runTasks([task('a'), task('a')])).rejects.toThrow(/duplicate/);
   });
 });
