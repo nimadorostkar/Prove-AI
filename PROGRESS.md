@@ -32,6 +32,7 @@ Gate evidence: `pnpm test` 573/573 ✔ (22 files incl. 14 fixture e2e + 48 hook 
 ## In progress
 - Phase 2 — mutation, assertions/test-smells, trace, Python adapter, baselines, SARIF/JUnit/md, GitHub Action
   - 2.1 ✅ Hook / fixture / generator logic importable (D-048); `vvkit check --profile standard --base v0.1.0` on this repo: PASS (diff coverage ≥ 80 %)
+  - 2.2 ✅ SARIF 2.1.0, JUnit and Markdown formatters (D-049..D-051); `vvkit report --format sarif|junit|md`, `check --format …`. JUnit checked with xmllint. SARIF is structure-tested but not yet validated against the official JSON schema or a real code-scanning upload (that happens with the Action in 2.8)
 
 ## Not yet verified
 - **Live edit/stop hooks:** the headless smoke session (`claude -p --plugin-dir ./plugin`, Haiku) stopped at "OAuth session expired", so PostToolUse/PreToolUse/Stop have not fired in a real session yet (they are covered by piped-JSON tests and real-CLI runs on fixtures). Needs `claude` re-login, then re-run the smoke; `/hooks` listing is a manual check.

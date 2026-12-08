@@ -1,7 +1,9 @@
-import { UsageError } from '../../errors.js';
 import type { Report } from '../model.js';
 import { formatAgent, type AgentFormatOptions } from './agent.js';
+import { formatJunit } from './junit.js';
+import { formatMarkdown, type MarkdownFormatOptions } from './markdown.js';
 import { formatPretty, type PrettyFormatOptions } from './pretty.js';
+import { formatSarif } from './sarif.js';
 
 export {
   formatAgent,
@@ -10,11 +12,14 @@ export {
   AGENT_DEFAULT_MAX_FINDINGS,
 } from './agent.js';
 export { formatPretty } from './pretty.js';
+export { formatSarif, sarifUri, SARIF_SCHEMA } from './sarif.js';
+export { formatJunit, escapeXml } from './junit.js';
+export { formatMarkdown, mdCode, mdText, MD_DEFAULT_MAX_FINDINGS } from './markdown.js';
 export { formatDuration, plural } from './util.js';
 
 export const OUTPUT_FORMATS = ['pretty', 'json', 'sarif', 'junit', 'md', 'agent'] as const;
 export type OutputFormat = (typeof OUTPUT_FORMATS)[number];
-export type FormatOptions = AgentFormatOptions & PrettyFormatOptions;
+export type FormatOptions = AgentFormatOptions & PrettyFormatOptions & MarkdownFormatOptions;
 
 export function formatReport(report: Report, format: OutputFormat, opts: FormatOptions = {}): string {
   switch (format) {
@@ -25,8 +30,10 @@ export function formatReport(report: Report, format: OutputFormat, opts: FormatO
     case 'pretty':
       return formatPretty(report, opts);
     case 'sarif':
+      return formatSarif(report);
     case 'junit':
+      return formatJunit(report);
     case 'md':
-      throw new UsageError(`format "${format}" is not available yet (planned for phase 2)`);
+      return formatMarkdown(report, opts);
   }
 }

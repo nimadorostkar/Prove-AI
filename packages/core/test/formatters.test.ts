@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { formatDuration, formatReport } from '../src/report/formatters/index.js';
+import {
+  escapeXml,
+  formatDuration,
+  formatReport,
+  mdCode,
+  mdText,
+  OUTPUT_FORMATS,
+  sarifUri,
+} from '../src/report/formatters/index.js';
+import { findAll, parseXml } from '../src/util/xml.js';
 import {
   buildReport,
   makeFinding,
@@ -318,8 +327,259 @@ describe('pretty format', () => {
   });
 });
 
+/** Every status, a metric-only gate failure, awkward text, and a file-level finding. */
+const mixed = report(
+  [
+    ...docsExample.checks,
+    check({ id: 'coverage', status: 'fail', message: 'diff coverage 51% < 80%' }),
+    check({
+      id: 'test',
+      status: 'error',
+      message: 'vitest crashed',
+      findings: [
+        f({
+          checkId: 'test',
+          ruleId: 'test/failed',
+          message: 'expected <a & "b"> | `x`\nsecond line',
+          location: { file: 'src/my file.ts', startLine: 0 },
+          evidence: 'stack\u0001trace',
+        }),
+      ],
+    }),
+    check({ id: 'mutation', status: 'skipped', message: 'not implemented yet' }),
+    check({
+      id: 'format',
+      status: 'pass',
+      findings: [f({ checkId: 'format', ruleId: 'format/x', severity: 'info', message: 'note' })],
+    }),
+  ],
+  'standard',
+);
+
 describe('formatReport', () => {
-  it('rejects formats that are not implemented yet', () => {
-    expect(() => formatReport(docsExample, 'sarif')).toThrow(/not available yet/);
+  it.each(OUTPUT_FORMATS)('%s is implemented for every status', (fmt) => {
+    expect(formatReport(mixed, fmt).length).toBeGreaterThan(0);
   });
+});
+
+describe('sarif', () => {
+  const sarif = JSON.parse(formatReport(mixed, 'sarif')) as {
+    $schema: string;
+    version: string;
+    runs: Array<{
+      tool: {
+        driver: {
+          name: string;
+          version: string;
+          rules: Array<{ id: string; defaultConfiguration: { level: string }; help?: { text: string } }>;
+        };
+      };
+      automationDetails: { id: string };
+      invocations: Array<{
+        executionSuccessful: boolean;
+        toolExecutionNotifications?: Array<{ level: string; message: { text: string } }>;
+      }>;
+      results: Array<{
+        ruleId: string;
+        ruleIndex: number;
+        level: string;
+        message: { text: string };
+        locations?: Array<{
+          physicalLocation: { artifactLocation: { uri: string }; region?: { startLine: number } };
+        }>;
+        partialFingerprints: Record<string, string>;
+      }>;
+      properties: { status: string };
+    }>;
+  };
+
+  it('is SARIF 2.1.0 with one run per check, each with a unique driver and category', () => {
+    expect(sarif.version).toBe('2.1.0');
+    expect(sarif.$schema).toMatch(/sarif-2\.1\.0/);
+    expect(sarif.runs.map((r) => r.properties.status)).toEqual(mixed.checks.map((c) => c.status));
+    const names = sarif.runs.map((r) => r.tool.driver.name);
+    expect(new Set(names).size).toBe(names.length);
+    expect(sarif.runs.map((r) => r.automationDetails.id)).toContain('vvkit/lint/');
+    expect(sarif.runs[0]!.tool.driver.version).toBe('0.1.0');
+  });
+
+  it('maps every finding to a result whose ruleIndex points at its rule', () => {
+    for (const [i, run] of sarif.runs.entries()) {
+      expect(run.results).toHaveLength(mixed.checks[i]!.findings.length);
+      for (const r of run.results) {
+        expect(run.tool.driver.rules[r.ruleIndex]!.id).toBe(r.ruleId);
+        expect(r.partialFingerprints['vvkitFingerprint/v1']).toMatch(/^[0-9a-f]{16}$/);
+      }
+    }
+  });
+
+  it.each([
+    ['error', 'error'],
+    ['warning', 'warning'],
+    ['info', 'note'],
+  ])('severity %s → level %s', (sev, level) => {
+    const r = sarif.runs
+      .flatMap((x) => x.results)
+      .find(
+        (x) => mixed.checks.flatMap((c) => c.findings).find((f) => f.ruleId === x.ruleId)?.severity === sev,
+      );
+    expect(r?.level).toBe(level);
+  });
+
+  it('writes 1-based regions, omits the region for file-level findings, and encodes URIs', () => {
+    const lint = sarif.runs.find((r) => r.tool.driver.name === 'vvkit-lint')!;
+    expect(lint.results[0]!.locations![0]!.physicalLocation).toEqual({
+      artifactLocation: { uri: 'src/orders/sync.ts', uriBaseId: '%SRCROOT%' },
+      region: { startLine: 17 },
+    });
+    expect(lint.results[0]!.message.text).toBe(
+      'Promise not awaited.\nHint: await it or handle the rejection explicitly.',
+    );
+    const test = sarif.runs.find((r) => r.tool.driver.name === 'vvkit-test')!;
+    expect(test.results[0]!.locations![0]!.physicalLocation).toEqual({
+      artifactLocation: { uri: 'src/my%20file.ts', uriBaseId: '%SRCROOT%' },
+    });
+  });
+
+  it('documents catalog rules and reports tool errors and skips as notifications', () => {
+    const guard = sarif.runs.find((r) => r.tool.driver.name === 'vvkit-ai-guard')!;
+    expect(guard.tool.driver.rules[0]!.help?.text).toContain('Forbidden fix:');
+    const test = sarif.runs.find((r) => r.tool.driver.name === 'vvkit-test')!;
+    expect(test.invocations[0]).toEqual({
+      executionSuccessful: false,
+      toolExecutionNotifications: [{ level: 'error', message: { text: 'test error: vitest crashed' } }],
+    });
+    const mut = sarif.runs.find((r) => r.tool.driver.name === 'vvkit-mutation')!;
+    expect(mut.invocations[0]!.toolExecutionNotifications![0]!.level).toBe('note');
+    const cov = sarif.runs.find((r) => r.tool.driver.name === 'vvkit-coverage')!;
+    expect(cov.invocations[0]!.toolExecutionNotifications![0]!.message.text).toBe(
+      'coverage fail: diff coverage 51% < 80%',
+    );
+  });
+
+  it.each([
+    ['a/b.ts', 'a/b.ts'],
+    ['./a/b.ts', 'a/b.ts'],
+    ['a\\b c#.ts', 'a/b%20c%23.ts'],
+    ['é/ü.ts', '%C3%A9/%C3%BC.ts'],
+  ])('sarifUri(%s) = %s', (file, uri) => expect(sarifUri(file)).toBe(uri));
+});
+
+describe('junit', () => {
+  const xml = formatReport(mixed, 'junit');
+  const doc = parseXml(xml);
+
+  it('is well-formed with one testsuite per check and consistent totals', () => {
+    const suites = findAll(doc, 'testsuite');
+    expect(suites.map((s) => s.attrs.name)).toEqual(mixed.checks.map((c) => `vvkit.${c.id}`));
+    const root = findAll(doc, 'testsuites')[0]!;
+    for (const k of ['tests', 'failures', 'errors', 'skipped'] as const) {
+      expect(Number(root.attrs[k])).toBe(suites.reduce((n, s) => n + Number(s.attrs[k]), 0));
+    }
+    expect(root.attrs.timestamp).toBe('2026-12-08T10:00:00Z');
+  });
+
+  it.each([
+    ['lint', { tests: 3, failures: 2, errors: 0, skipped: 0 }],
+    ['coverage', { tests: 1, failures: 1, errors: 0, skipped: 0 }],
+    ['test', { tests: 2, failures: 1, errors: 1, skipped: 0 }],
+    ['mutation', { tests: 1, failures: 0, errors: 0, skipped: 1 }],
+    ['format', { tests: 2, failures: 0, errors: 0, skipped: 0 }],
+  ])('suite %s counts', (id, want) => {
+    const s = findAll(doc, 'testsuite').find((x) => x.attrs.name === `vvkit.${id}`)!;
+    expect({
+      tests: Number(s.attrs.tests),
+      failures: Number(s.attrs.failures),
+      errors: Number(s.attrs.errors),
+      skipped: Number(s.attrs.skipped),
+    }).toEqual(want);
+  });
+
+  it('escapes markup and drops characters XML cannot hold', () => {
+    expect(xml).not.toContain('\u0001');
+    const fail = findAll(doc, 'failure').find((x) => x.attrs.type === 'test/failed')!;
+    expect(fail.attrs.message).toBe('expected <a & "b"> | `x`\nsecond line');
+    expect(fail.text).toContain('evidence: stacktrace');
+  });
+
+  it.each([
+    ['a & b', 'a &amp; b'],
+    ['<x y="1">', '&lt;x y=&quot;1&quot;&gt;'],
+    ["it's", 'it&apos;s'],
+    ['bell\u0007 tab\t', 'bell tab\t'],
+    ['😀', '😀'],
+  ])('escapeXml(%j) = %j', (s, want) => expect(escapeXml(s)).toBe(want));
+});
+
+describe('md', () => {
+  it('renders verdict, summary table, top findings and details (golden)', () => {
+    expect(formatReport(docsExample, 'md')).toMatchInlineSnapshot(`
+      "## ❌ vvkit: FAIL
+
+      profile \`fast\` · diff vs \`abc123\` · 3 files · 3 errors, 1 warning · 4.2s
+
+      | Check | Status | Findings | Time | Notes |
+      |---|---|---:|---:|---|
+      | lint | ❌ fail | 2 | 0.1s |  |
+      | typecheck | ❌ fail | 1 | 0.1s |  |
+      | ai-guard | ❌ fail | 1 | 0.1s |  |
+
+      ### Top findings
+
+      1. **error** [typecheck] \`src/orders/total.ts:42\` — Property 'discountRate' does not exist on type 'Order'.
+         _hint:_ The Order type has 'discount' (number). Do not invent fields; check src/orders/types.ts.
+      2. **error** [ai-guard \`vvkit/test-skipped\`] \`test/orders.test.ts:88\` — New \\\`.skip\\\` on "applies bulk discount".
+         _hint:_ Remove .skip and make the test pass by fixing the implementation.
+      3. **error** [lint \`eslint/no-floating-promises\`] \`src/orders/sync.ts:17\` — Promise not awaited.
+         _hint:_ await it or handle the rejection explicitly.
+      4. **warning** [lint \`eslint/no-console\`] \`src/orders/sync.ts:3\` — Unexpected console statement.
+
+      <details><summary>All findings (4)</summary>
+
+      | Severity | Check | Rule | Location | Message |
+      |---|---|---|---|---|
+      | 🔴 error | typecheck | \`typecheck\` | \`src/orders/total.ts:42\` | Property 'discountRate' does not exist on type 'Order'.<br>_hint:_ The Order type has 'discount' (number). Do not invent fields; check src/orders/types.ts. |
+      | 🔴 error | ai-guard | \`vvkit/test-skipped\` | \`test/orders.test.ts:88\` | New \\\`.skip\\\` on "applies bulk discount".<br>_hint:_ Remove .skip and make the test pass by fixing the implementation. |
+      | 🔴 error | lint | \`eslint/no-floating-promises\` | \`src/orders/sync.ts:17\` | Promise not awaited.<br>_hint:_ await it or handle the rejection explicitly. |
+      | 🟡 warning | lint | \`eslint/no-console\` | \`src/orders/sync.ts:3\` | Unexpected console statement. |
+
+      </details>
+
+      _Fix the cause; do not weaken tests, add suppressions, or loosen vvkit config._
+
+      <sub>vvkit 0.1.0 · run \`RUN\`</sub>"
+    `);
+  });
+
+  it('caps top findings, keeps all in details, and escapes table text', () => {
+    const md = formatReport(mixed, 'md', { maxFindings: 2 });
+    expect(md).toMatch(/^## ❌ vvkit: FAIL/);
+    expect(md.match(/^\d+\. /gm)).toHaveLength(2);
+    expect(md).toContain('_4 more findings below._');
+    expect(md).toContain('<details><summary>All findings (6)</summary>');
+    expect(md).toContain('| coverage | ❌ fail | 0 | 0.1s | diff coverage 51% < 80% |'.replace('<', '\\<'));
+    expect(md).toContain('expected \\<a & "b"\\> \\| \\`x\\` second line');
+    expect(md).toContain('| mutation | ⏭️ skipped | 0 | — | not implemented yet |');
+  });
+
+  it('a passing run has no findings section and no anti-gaming line', () => {
+    const md = formatReport(report([check({ id: 'lint', status: 'pass', cached: true })]), 'md');
+    expect(md).toMatch(/^## ✅ vvkit: PASS/);
+    expect(md).toContain('| lint | ✅ pass | 0 | 0.1s (cached) |  |');
+    expect(md).not.toContain('Top findings');
+    expect(md).not.toContain('do not weaken');
+  });
+
+  it.each([
+    ['a', '`a`'],
+    ['a`b', '``a`b``'],
+    ['`a', '`` `a ``'],
+    ['a|b', '`a\\|b`'],
+  ])('mdCode(%j) = %j', (s, want) => expect(mdCode(s)).toBe(want));
+
+  it.each([
+    ['a*b_c', 'a\\*b\\_c'],
+    ['x\n  y', 'x y'],
+    ['<script>', '\\<script\\>'],
+  ])('mdText(%j) = %j', (s, want) => expect(mdText(s)).toBe(want));
 });
