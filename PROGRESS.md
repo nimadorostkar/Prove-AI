@@ -14,12 +14,28 @@
 
 Gate evidence: `pnpm build` ✔ · `pnpm test` 179/179 ✔ · `pnpm lint` ✔ · `pnpm typecheck` ✔ · `vvkit init` + `vvkit doctor --format agent` on this repo ✔ (missing only gitleaks, semgrep, osv-scanner, stryker, which phases 2–3 need).
 
+### Phase 1 — MVP: Node/TS + Claude Code plugin ✅ (gate passed 2026-12-08, pending one live-session check below)
+- 1.1 Check contract (`prepare → run`, D-027), registry for all 20 catalog checks, `runChecks`, exit codes
+- 1.2 Scope engine: base resolution, diff + staged + unstaged + untracked, hunks, `--files`, `--all`, no-git fallback
+- 1.3 Node adapter: prettier/biome, eslint/biome, tsc (per nearest tsconfig), vitest/jest (related tests, JUnit/JSON), lcov; parsers golden-tested on real tool output
+- 1.4 Diff coverage (lcov ∩ hunks, D-029); `minTotalDelta` waits for baselines (phase 2)
+- 1.5 AI guards (lexical, D-025): test-deleted/-skipped, suppression-added, gate-tampering, stub-left, catch-swallow, debug-left, hardcoded-return, secret-like, huge-diff, hallucinated-import
+- 1.6 Gates (`maxErrors` defaults to 0, D-028), `--fail-on`, `--allow-missing`, strict missing tools in full/CI, result cache for diff scopes
+- 1.7 CLI: `vvkit check` (all docs/04 §3 flags), `vvkit explain`, `vvkit report`; SIGINT → partial report + exit 130 (tested with a real signal). No `vvkit hook` (D-035)
+- 1.8 Fixtures `fixtures/node/*`: clean + 13 defect cases, generated repos (D-039/D-040), e2e on the built CLI
+- 1.9 Plugin formats verified against the official docs (D-017..D-023)
+- 1.10 Plugin: manifest, hooks.json, dependency-free scripts, skills verify (+ generated reference.md) and validate-spec, verifier agent, 3 commands, root marketplace
+- 1.11 Smoke: `claude plugin validate --strict` passes for plugin and marketplace; `claude -p --plugin-dir ./plugin` loads hooks, 1 agent, 3 commands, 2 skills, and the SessionStart hook ran live
+
+Gate evidence: `pnpm test` 573/573 ✔ (22 files incl. 14 fixture e2e + 48 hook tests) · `pnpm lint` ✔ · `pnpm typecheck` ✔ · `vvkit check --profile fast` on this repo: PASS.
+
 ## In progress
-- (next) Phase 1 — Node/TS adapter, scope engine, AI guards, `vvkit check`, plugin
+- (next) Phase 2 — mutation, assertions/test-smells, trace, Python adapter, baselines, SARIF/JUnit/md, GitHub Action (awaiting go-ahead)
 
 ## Not yet verified
-- CI matrix has not run on GitHub yet (no remote configured); Windows/Linux and Node 20 not exercised locally (local: macOS, Node 25).
-- SIGINT → partial report is wired in `bin.ts` but only testable once `vvkit check` exists (Phase 1).
+- **Live edit/stop hooks:** the headless smoke session (`claude -p --plugin-dir ./plugin`, Haiku) stopped at "OAuth session expired", so PostToolUse/PreToolUse/Stop have not fired in a real session yet (they are covered by piped-JSON tests and real-CLI runs on fixtures). Needs `claude` re-login, then re-run the smoke; `/hooks` listing is a manual check.
+- **`vvkit check --profile standard` on this repo fails diff coverage (≈52 % < 80 %).** Nearly all uncovered lines run only in subprocesses (hook scripts, `fixtures/build.mjs`, `scripts/gen-plugin.mjs`), which vitest coverage does not measure. Plan: make hook logic importable (scripts become thin `main()` wrappers) and/or collect child-process V8 coverage. Threshold stays at 80.
+- CI matrix has not run on GitHub yet; Windows/Linux and Node 20 not exercised locally (local: macOS, Node 25). Windows paths (junctions, no `.cmd` spawning, SIGINT) are designed for but untested.
 
 ## Blocked
 - (none)

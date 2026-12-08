@@ -1,0 +1,16 @@
+{
+  "session_id": "rec-session-1",
+  "transcript_path": "/home/user/.claude/projects/demo/rec-session-1.jsonl",
+  "cwd": "/home/user/demo",
+  "permission_mode": "default",
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Write",
+  "tool_input": {
+    "file_path": "/home/user/demo/src/price.ts",
+    "content": "export const price = 1;\n"
+  },
+  "tool_response": {
+    "filePath": "/home/user/demo/src/price.ts",
+    "success": true
+  }
+}

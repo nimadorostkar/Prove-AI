@@ -236,3 +236,17 @@ export function formatRuleDoc(d: RuleDoc): string {
     `Forbidden fix: ${d.forbidden}`,
   ].join('\n');
 }
+
+const cell = (s: string) =>
+  s
+    .replaceAll('|', '\\|')
+    .replace(/\s*\n\s*/g, ' ')
+    .trim();
+
+/** Markdown table of every rule (Rule | Meaning | Correct fix | Forbidden fix) for the plugin skill. */
+export function formatRuleTable(): string {
+  const rows = [...RULE_DOCS.values()].map(
+    (d) => `| \`${d.id}\` | ${cell(d.title)}. ${cell(d.why)} | ${cell(d.fix)} | ${cell(d.forbidden)} |`,
+  );
+  return ['| Rule | Meaning | Correct fix | Forbidden fix |', '|---|---|---|---|', ...rows].join('\n');
+}

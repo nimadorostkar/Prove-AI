@@ -1,0 +1,15 @@
+{
+  "name": "vvkit",
+  "description": "vvkit: verification & validation gates for AI-written code",
+  "owner": {
+    "name": "Nima Dorostkar",
+    "url": "https://github.com/nimadorostkar"
+  },
+  "plugins": [
+    {
+      "name": "vvkit",
+      "source": "./plugin",
+      "description": "Verification & validation gates for AI-written code"
+    }
+  ]
+}

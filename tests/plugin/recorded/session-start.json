@@ -1,0 +1,7 @@
+{
+  "session_id": "rec-session-1",
+  "transcript_path": "/home/user/.claude/projects/demo/rec-session-1.jsonl",
+  "cwd": "/home/user/demo",
+  "hook_event_name": "SessionStart",
+  "source": "startup"
+}

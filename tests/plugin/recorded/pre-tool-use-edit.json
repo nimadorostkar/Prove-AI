@@ -1,0 +1,13 @@
+{
+  "session_id": "rec-session-1",
+  "transcript_path": "/home/user/.claude/projects/demo/rec-session-1.jsonl",
+  "cwd": "/home/user/demo",
+  "permission_mode": "default",
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Edit",
+  "tool_input": {
+    "file_path": "/home/user/demo/vvkit.config.yaml",
+    "old_string": "minDiffCoverage: 80",
+    "new_string": "minDiffCoverage: 10"
+  }
+}

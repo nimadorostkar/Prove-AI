@@ -116,16 +116,43 @@ export async function runChecks(opts: RunOptions): Promise<Report> {
     (id) => !skip.includes(id),
   );
 
+  const interruptedEarly = (): Report =>
+    buildReport({
+      toolVersion: opts.toolVersion ?? '0.0.0',
+      profile: profile.name,
+      startedAt: started,
+      durationMs: Math.round(performance.now() - t0),
+      scope: { mode: opts.files ? 'files' : opts.all ? 'all' : 'diff', files: 0, impactedTests: 0 },
+      checks: selected.map((id) => ({
+        id,
+        status: 'skipped' as const,
+        durationMs: 0,
+        cached: false,
+        message: 'interrupted',
+        findings: [],
+      })),
+      interrupted: true,
+    });
+  if (opts.signal?.aborted) return interruptedEarly();
+
   const project = await detectProject(opts.cwd);
-  const scope = await computeScope({
-    cwd: opts.cwd,
-    config,
-    ...(opts.files ? { files: opts.files } : {}),
-    ...(opts.all ? { all: true } : {}),
-    ...(opts.base ? { base: opts.base } : {}),
-    env,
-    ...(opts.signal ? { signal: opts.signal } : {}),
-  });
+  let scope: Scope;
+  try {
+    scope = await computeScope({
+      cwd: opts.cwd,
+      config,
+      ...(opts.files ? { files: opts.files } : {}),
+      ...(opts.all ? { all: true } : {}),
+      ...(opts.base ? { base: opts.base } : {}),
+      env,
+      ...(opts.signal ? { signal: opts.signal } : {}),
+    });
+  } catch (e) {
+    // Ctrl-C while git was computing the scope: report the interruption, not a git error.
+    if (opts.signal?.aborted) return interruptedEarly();
+    throw e;
+  }
+  if (opts.signal?.aborted) return interruptedEarly();
   const cacheDir = defaultCacheDir(project.root, env);
   const tools = await detectTools(project, {
     env,

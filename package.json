@@ -15,7 +15,8 @@
     "format": "prettier --write .",
     "schema": "pnpm --filter @vvkit/core build && node scripts/gen-schemas.mjs",
     "changeset": "changeset",
-    "test:unit": "vitest run"
+    "test:unit": "vitest run",
+    "gen:plugin": "pnpm --filter @vvkit/core build && node scripts/gen-plugin.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "^2.29.0",
@@ -28,7 +29,8 @@
     "tsup": "^8.5.1",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.0",
-    "vitest": "^4.1.12"
+    "vitest": "^4.1.12",
+    "vvkit": "workspace:*"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

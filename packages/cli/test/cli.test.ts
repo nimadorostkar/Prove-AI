@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -168,5 +168,68 @@ describe('vvkit binary (built)', () => {
     const bad = run(['doctor'], dir);
     expect(bad.status).toBe(2);
     expect(bad.stderr).toContain('vvkit.config.yaml: version');
+  });
+
+  it('Ctrl-C: aborts the running tool, prints a partial report and exits 130', async () => {
+    const dir = tmp();
+    const marker = join(tmp(), 'started');
+    const slow = JSON.stringify([
+      process.execPath,
+      '-e',
+      `require('fs').writeFileSync(${JSON.stringify(marker)}, ''); setTimeout(() => {}, 30000)`,
+    ]);
+    writeFileSync(join(dir, 'package.json'), '{"name":"demo"}');
+    writeFileSync(
+      join(dir, 'vvkit.config.yaml'),
+      `version: 1\ntools:\n  lint: { node: { command: ${slow} } }\n`,
+    );
+    writeFileSync(join(dir, 'a.ts'), 'export const a = 1;\n');
+    const git = (...a: string[]) =>
+      execFileSync('git', ['-c', 'init.defaultBranch=main', '-c', 'commit.gpgsign=false', ...a], {
+        cwd: dir,
+        env: {
+          ...process.env,
+          GIT_AUTHOR_NAME: 't',
+          GIT_AUTHOR_EMAIL: 't@x.invalid',
+          GIT_COMMITTER_NAME: 't',
+          GIT_COMMITTER_EMAIL: 't@x.invalid',
+        },
+      });
+    git('init', '-q');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'base');
+    writeFileSync(join(dir, 'a.ts'), 'export const a = 2;\n');
+
+    const child = spawn(process.execPath, [bin, 'check', '--only', 'lint', '--format', 'json'], {
+      cwd: dir,
+      env: { ...process.env, NO_COLOR: '1' },
+    });
+    let out = '';
+    child.stdout.on('data', (d: Buffer) => (out += d.toString()));
+    const started = Date.now();
+    // Interrupt only once the slow tool is running, so this exercises aborting a live child.
+    const poll = setInterval(() => {
+      if (existsSync(marker)) {
+        clearInterval(poll);
+        child.kill('SIGINT');
+      }
+    }, 50);
+    const code = await new Promise<number | null>((res) => child.on('close', (c) => res(c)));
+    clearInterval(poll);
+    expect(Date.now() - started).toBeLessThan(15_000); // the 30 s tool was aborted
+    if (process.platform === 'win32') {
+      // Windows has no catchable SIGINT for child processes: kill() terminates vvkit outright.
+      expect(code).not.toBe(0);
+    } else {
+      expect(code).toBe(130);
+      const report = JSON.parse(out) as {
+        run: { interrupted?: boolean };
+        checks: { id: string; status: string; message?: string }[];
+      };
+      expect(report.run.interrupted).toBe(true);
+      expect(report.checks).toEqual([
+        expect.objectContaining({ id: 'lint', status: 'error', message: 'interrupted' }),
+      ]);
+    }
   });
 });

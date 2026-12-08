@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -116,13 +116,33 @@ describe('runChecks', () => {
     expect(exitCodeFor(r)).toBe(3);
   });
 
-  it('reports an interrupted run (exit 130)', async () => {
-    const repo = repoWith(`tools:\n  lint: { node: ${cmd('setTimeout(() => {}, 20000)')} }\n`);
+  it('reports an interrupted run (exit 130) when a running tool is aborted', async () => {
+    const marker = join(mkdtempSync(join(tmpdir(), 'vvkit-mark-')), 'started');
+    const repo = repoWith(
+      `tools:\n  lint: { node: ${cmd(`require("fs").writeFileSync(${JSON.stringify(marker)}, ""); setTimeout(() => {}, 20000)`)} }\n`,
+    );
     repo.write({ 'src/a.ts': 'export const a = 8;\n' });
     const ac = new AbortController();
-    setTimeout(() => ac.abort(), 300);
+    const poll = setInterval(() => existsSync(marker) && ac.abort(), 20);
     const r = await run(repo.dir, { only: ['lint'], signal: ac.signal });
+    clearInterval(poll);
     expect(r.run.interrupted).toBe(true);
+    expect(r.checks).toEqual([
+      expect.objectContaining({ id: 'lint', status: 'error', message: 'interrupted' }),
+    ]);
+    expect(exitCodeFor(r)).toBe(130);
+  });
+
+  it('reports an interruption that happens before any check starts', async () => {
+    const repo = repoWith('');
+    const ac = new AbortController();
+    ac.abort();
+    const r = await run(repo.dir, { only: ['lint', 'ai-guard'], signal: ac.signal });
+    expect(r.run.interrupted).toBe(true);
+    expect(r.checks.map((c) => [c.id, c.status, c.message])).toEqual([
+      ['ai-guard', 'skipped', 'interrupted'],
+      ['lint', 'skipped', 'interrupted'],
+    ]);
     expect(exitCodeFor(r)).toBe(130);
   });
 

@@ -1,0 +1,10 @@
+{
+  "name": "vvkit",
+  "version": "0.1.0",
+  "description": "Verification & validation for AI-written code: auto-checks after edits, blocks 'done' while gates fail, independent verifier agent.",
+  "author": { "name": "Nima Dorostkar", "url": "https://nimadorostkar.com" },
+  "homepage": "https://github.com/nimadorostkar/vvkit",
+  "repository": "https://github.com/nimadorostkar/vvkit",
+  "license": "MIT",
+  "keywords": ["verification", "validation", "testing", "mutation-testing", "quality-gate"]
+}
