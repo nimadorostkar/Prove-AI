@@ -1,16 +1,49 @@
-import { createRequire } from 'node:module';
-import { CommanderError, Command, Option } from 'commander';
-import { ConfigError, EnvironmentError, UsageError } from '@vvkit/core';
+import { CommanderError, Command, InvalidArgumentError, Option } from 'commander';
+import {
+  CHECK_IDS,
+  ConfigError,
+  EnvironmentError,
+  OUTPUT_FORMATS,
+  UsageError,
+  type OutputFormat,
+} from '@vvkit/core';
+import { checkCommand, type CheckOptions } from './commands/check.js';
 import { doctorCommand } from './commands/doctor.js';
+import { explainCommand } from './commands/explain.js';
 import { initCommand } from './commands/init.js';
+import { reportCommand } from './commands/report.js';
 import type { IO } from './io.js';
+import { VERSION } from './version.js';
 
 export type { IO } from './io.js';
 
 export const EXIT = { pass: 0, fail: 1, usage: 2, environment: 3, interrupted: 130 } as const;
 
-const pkg = createRequire(import.meta.url)('../package.json') as { version: string };
-export const VERSION = pkg.version;
+export { VERSION } from './version.js';
+
+const positiveInt = (name: string) => (v: string) => {
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 1) throw new InvalidArgumentError(`${name} must be a positive integer`);
+  return n;
+};
+const nonNegativeInt = (name: string) => (v: string) => {
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 0) throw new InvalidArgumentError(`${name} must be a non-negative integer`);
+  return n;
+};
+const positiveNumber = (name: string) => (v: string) => {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n <= 0) throw new InvalidArgumentError(`${name} must be a positive number`);
+  return n;
+};
+/** Comma-separated list; the option may also be repeated. */
+const list = (v: string, prev: string[] = []) => [
+  ...prev,
+  ...v
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean),
+];
 
 export interface GlobalOptions {
   config?: string;
@@ -47,6 +80,62 @@ function buildProgram(io: IO, setCode: (code: number) => void): Command {
     .addOption(new Option('--format <format>', 'output format').choices(['pretty', 'json', 'agent']))
     .action(async (opts: { format?: 'pretty' | 'json' | 'agent' }) =>
       setCode(await doctorCommand(io, { ...globals(), ...opts })),
+    );
+
+  program
+    .command('check')
+    .description('run the checks of a profile on the changed code and print the report')
+    .option(
+      '--profile <name>',
+      'fast | standard | full | a custom profile (default: $VVKIT_PROFILE or standard)',
+    )
+    .option('--files <a,b,c>', 'explicit scope instead of the git diff (repeatable)', list)
+    .option('--base <ref>', 'diff base (default: merge-base with origin/main)')
+    .option('--all', 'ignore the diff and check the whole repository')
+    .option('--only <ids>', `run only these checks (${CHECK_IDS.join(', ')})`, list)
+    .option('--skip <ids>', 'skip these checks', list)
+    .addOption(new Option('--format <format>', 'pretty (TTY) / json (otherwise)').choices(OUTPUT_FORMATS))
+    .option('--out <file>', 'write the report to a file; stdout shows a summary line')
+    .option(
+      '--max-findings <n>',
+      'limit findings in agent output (default 15)',
+      nonNegativeInt('--max-findings'),
+    )
+    .option('--budget-tokens <n>', 'agent output token budget (default 1500)', positiveInt('--budget-tokens'))
+    .addOption(new Option('--fail-on <level>', 'severity that fails a gate').choices(['error', 'warning']))
+    .option('--no-cache', 'do not read or write the result cache')
+    .option('--concurrency <n>', 'parallel checks (default: CPUs - 1)', positiveInt('--concurrency'))
+    .option(
+      '--seed <n>',
+      'seed for property and mutation tests (recorded in the report)',
+      nonNegativeInt('--seed'),
+    )
+    .option(
+      '--timeout <sec>',
+      'per-check timeout in seconds (overrides the profile)',
+      positiveNumber('--timeout'),
+    )
+    .option('--allow-missing', 'missing tools are skipped, even in the full profile and on CI')
+    .action(async (opts: CheckOptions) => setCode(await checkCommand(io, { ...globals(), ...opts })));
+
+  program
+    .command('explain')
+    .description('explain a rule: why it exists, bad and good examples, the fix, the forbidden fix')
+    .argument('[ruleId]', 'e.g. vvkit/test-skipped (omit to list all rules)')
+    .addOption(new Option('--format <format>', 'output format').choices(['pretty', 'json']))
+    .action((ruleId: string | undefined, opts: { format?: 'pretty' | 'json' }) =>
+      setCode(explainCommand(io, ruleId, opts)),
+    );
+
+  program
+    .command('report')
+    .description('re-format a saved JSON report')
+    .argument('<file>', 'a report written by `vvkit check --format json --out <file>`')
+    .addOption(new Option('--format <format>', 'output format (default pretty)').choices(OUTPUT_FORMATS))
+    .option('--max-findings <n>', 'limit findings in agent output', nonNegativeInt('--max-findings'))
+    .option('--budget-tokens <n>', 'agent output token budget', positiveInt('--budget-tokens'))
+    .action((file: string, opts: { format?: OutputFormat; maxFindings?: number; budgetTokens?: number }) =>
+      setCode(reportCommand(io, file, opts)),
     );
 
   return program;

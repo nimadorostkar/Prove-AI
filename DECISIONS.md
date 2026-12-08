@@ -43,3 +43,10 @@ Format: ID — decision — why.
 - **D-032 — Missing and unimplemented.** A missing tool is `skipped` (with the install command) in `fast`/`standard`, `error` in `full` or when `CI=true`, and `skipped` again with `--allow-missing`. No linter config (no `eslint.config.*`/`.eslintrc*`/`biome.json`) is a skip, not a missing tool. Catalog checks that are not implemented yet are skipped with "not implemented yet", never errors; `secrets` notes that the `vvkit/secret-like` guard still runs.
 - **D-033 — `--timeout <sec>` overrides the per-check timeout**; the profile's `timeoutSec` is per check, not for the whole run.
 - **D-034 — This repo formats YAML with double quotes** (prettier override), matching the YAML `vvkit init` writes. The dogfood `vvkit.config.yaml` is protected, so it is not reformatted to fit the repo's single-quote style.
+
+## CLI (phase 1)
+
+- **D-035 — No `vvkit hook <event>` command.** docs/04 lists it as an internal entry point, while docs/05's hook scripts call `vvkit check` directly and translate its exit code. Two entry points would duplicate the hook logic (loop cap, exit-code translation, fail-open), so the plugin scripts own it and the CLI stays hook-agnostic.
+- **D-036 — `--out <file>`** writes the report in `--format` (json when no format is given) and prints one summary line on stdout. Every `check` run also stores its JSON report in `.vvkit/reports/latest.json` (gitignored, best effort) for the plugin, MCP and `vvkit report`.
+- **D-037 — `vvkit report` exits 0** when it re-formats a valid report (the verdict is in the report), so CI steps can redirect it to a file; a missing, unreadable or non-vvkit file is a usage error (2). `vvkit explain` with no argument lists all rules; an `eslint/…`/`tsc/…` rule ID is answered with a pointer to that tool.
+- **D-038 — List flags (`--files`, `--only`, `--skip`) accept commas and may be repeated.**
