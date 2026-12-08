@@ -53,7 +53,7 @@ export function detectPackageManager(root: string): PackageManager | null {
   if (has(root, 'yarn.lock')) return 'yarn';
   if (has(root, 'bun.lockb', 'bun.lock')) return 'bun';
   if (has(root, 'package-lock.json')) return 'npm';
-  return pkg ? 'npm' : null;
+  return has(root, 'package.json') ? 'npm' : null;
 }
 
 export function detectPythonManager(root: string): PythonManager | null {
